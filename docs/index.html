@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MeMo Note</title>
-<meta name="claude:search" content="MeMo Note, a travel-saving app: paste a post, link or screenshot of a restaurant, hotel, event or activity and AI fills in the name, address, price and summary. Saves sort into folders, can be searched, show as pins on a map board, warn before events end, turn into an editable day-by-day trip plan, and can be shared with friends for voting. Teal and orange, with a side menu on a computer and a tab bar on a phone.">
+<meta name="claude:search" content="MeMo Note, a travel-saving app: paste a post, link or screenshot of a restaurant, hotel, event or activity and AI fills in the name, address, price and summary. Saves sort into folders, can be searched, show as pins on a map, link to directions, warn before events end, turn into an editable day-by-day trip plan, and can be shared with friends for voting. Teal and orange, with a side menu on a computer and a tab bar on a phone.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -26,7 +26,7 @@ button.pri{background:var(--hot);color:#0b2a33}
 button.ghost{background:transparent;border:1px solid var(--line)}
 button.bad{color:var(--warn)}
 button:disabled{opacity:.55;cursor:default}
-:is(button,input,textarea,select,a,[tabindex]):focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+:is(button,input,textarea,select,summary,a,[tabindex]):focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 input,textarea,select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:44px}
 input,select{height:46px}
 textarea{resize:vertical;min-height:96px;display:block}
@@ -102,6 +102,22 @@ dialog>div{padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 .near{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);margin-top:8px;font-weight:500;padding-block:8px}
 .near>span:nth-child(2){flex:1}
 
+#livemap{height:min(56vh,520px);border-radius:18px;margin-top:10px;isolation:isolate;border:1px solid var(--line);color:#0b2a33}
+#livemap a{color:#0f4c5c}
+.pin{background:none;border:0}
+.pin svg{display:block;filter:drop-shadow(0 2px 2px #0006)}
+#nearForm{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+#nearForm input{flex:1 1 180px;width:auto}
+#nearForm>:is(button,a){flex:0 0 auto}
+.place{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.place>div{flex:1 1 100%}
+@media(min-width:700px){.place>div{flex:1 1 200px}}
+#help h3{margin-top:18px}
+#help ol{padding-left:22px}
+.place b{overflow-wrap:anywhere}
+details{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:0 12px}
+summary{cursor:pointer;font-weight:600;padding:11px 0;min-height:44px}
+details[open]{padding-bottom:12px}
 #mapbox{background:var(--teal);border-radius:18px;margin-top:10px;overflow:hidden}
 #map{display:block;width:100%;height:min(56vh,520px)}
 #map a{cursor:pointer}
@@ -181,13 +197,22 @@ dialog>div{padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
     </div>
     <div class="list" id="list"></div>
     <div id="recBox"></div>
+    <p id="shareTip" class="note" hidden><button class="ghost" id="helpBtn">Share to MeMo Note from Instagram and other apps</button></p>
   </section>
 
   <section class="view" id="v-map" hidden>
     <h2>Map of your saves</h2>
-    <p class="meta">Pins show how far apart your saves are, not streets. Positions are approximate. Tap a pin for details and directions.</p>
+    <form id="nearForm" role="search">
+      <input id="near" type="search" placeholder="Taco Bell, coffee, museum…" aria-label="Find places near you" autocomplete="off">
+      <button id="nearBtn" class="pri" type="submit">Search near me</button>
+      <a id="nearGo" class="btn" target="_blank" rel="noopener" hidden>Search near me</a>
+      <button id="meBtn" type="button" hidden>Show where I am</button>
+    </form>
+    <p class="note" id="mapNote" role="status"></p>
     <div class="chips" id="mapCities" role="group" aria-label="City"></div>
     <div class="chips" id="mapFolders" role="group" aria-label="Folder"></div>
+    <div id="livemap" hidden></div>
+    <div id="nearOut"></div>
     <div id="mapbox"><svg id="map" role="group" aria-label="Pins of saved places"></svg></div>
     <div id="pins"></div>
   </section>
@@ -223,6 +248,7 @@ dialog>div{padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 
 <dialog id="addSheet" aria-labelledby="addTitle"><div>
   <h2 id="addTitle">Save a spot</h2>
+  <p class="meta">Everything here is optional. Fill in what you know, or just press Save.</p>
   <div id="draftNote"></div>
   <form id="addForm">
     <label for="paste">Post, caption or link</label>
@@ -231,21 +257,23 @@ dialog>div{padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
     <div class="row" id="aiRow" hidden><button type="button" id="shotBtn">Add screenshot</button><button type="button" class="pri" id="extractBtn">Fill in with AI</button></div>
     <input type="file" id="shotFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
     <div id="extractMsg" role="status"></div>
-    <label for="f-name">Name</label><input id="f-name" required maxlength="120">
+    <label for="f-name">Name</label><input id="f-name" maxlength="120" placeholder="Leave blank and we'll name it for you">
     <label for="f-folder">Folder</label>
     <div class="chips" id="folderPick" role="group" aria-label="Pick a folder"></div>
     <input id="f-folder" maxlength="40" placeholder="Pick one above or type a new folder">
+    <details id="more"><summary>More details</summary>
     <div class="grid2">
       <div><label for="f-address">Address</label><input id="f-address"></div>
       <div><label for="f-city">City</label><input id="f-city" list="cityList"></div>
       <div><label for="f-price">Price</label><input id="f-price" placeholder="$25 per person"></div>
       <div><label for="f-hours">Hours</label><input id="f-hours" placeholder="Closed Mondays"></div>
-      <div><label for="f-ends">Event or booking ends</label><input id="f-ends" type="datetime-local"></div>
-      <div><label for="f-warn">Warn me</label><select id="f-warn"><option value="2">2 hours before</option><option value="24" selected>1 day before</option><option value="72">3 days before</option><option value="168">1 week before</option></select></div>
+      <div><label for="f-ends">Event or booking ends (optional)</label><input id="f-ends" type="datetime-local"></div>
+      <div id="warnBox"><label for="f-warn">Warn me (optional)</label><select id="f-warn"><option value="0">Don't warn me</option><option value="2">2 hours before</option><option value="24" selected>1 day before</option><option value="72">3 days before</option><option value="168">1 week before</option></select></div>
     </div>
     <label for="f-link">Link</label><input id="f-link" type="url" placeholder="https://">
     <label for="f-summary">Summary</label><textarea id="f-summary" style="min-height:70px"></textarea>
     <label for="f-mine">My notes (only you see these)</label><textarea id="f-mine" style="min-height:60px" placeholder="Ask for the window table"></textarea>
+    </details>
     <datalist id="cityList"></datalist>
     <input type="hidden" id="f-lat"><input type="hidden" id="f-lng"><input type="hidden" id="f-id">
     <div class="row foot"><button class="ghost" type="button" data-close>Cancel</button><button class="pri" type="submit">Save</button></div>
@@ -253,6 +281,8 @@ dialog>div{padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 </div></dialog>
 
 <dialog id="detSheet" aria-labelledby="detName"><div id="det"></div></dialog>
+
+<dialog id="helpSheet" aria-labelledby="helpTitle"><div id="help"></div></dialog>
 
 <dialog id="nameSheet" aria-labelledby="nameTitle"><div>
   <h2 id="nameTitle">Rename folder</h2>
@@ -328,6 +358,8 @@ function makeStore(key){
       ok();
     },fail);
   };
+  // A share can open a second window, so pick up what the other one saved
+  addEventListener('storage',e=>{if(e.key===key){s.local=read(key);merge();render()}});
   merge();
   return s;
 }
@@ -399,6 +431,7 @@ function km(a,b){
 const MILES=/^en(-US)?$/.test(navigator.language||'');
 const dist=k=>MILES?(k<.16?'under 0.1 mi':`${(k*.6214).toFixed(k<16?1:0)} mi`):(k<1?`${Math.max(50,Math.round(k*20)*50)} m`:`${k.toFixed(k<10?1:0)} km`);
 const placeText=i=>[i.name,i.address,i.city].filter(Boolean).join(', ');
+const goTo=i=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(!i.address&&hasLoc(i)?`${i.lat},${i.lng}`:placeText(i));
 const mapsLink=i=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(placeText(i));
 // A full Google Maps link already holds the name and position
 function fromMapsLink(text){
@@ -412,7 +445,7 @@ function fromMapsLink(text){
 let hushed={};try{hushed=JSON.parse(localStorage.getItem('memonote-hushed'))||{}}catch{}
 function renderAlerts(){
   const soon=saves.rows.filter(i=>!i.visited&&hushed[i.id]!==i.endsAt).map(it=>({it,e:endInfo(it)}))
-    .filter(x=>x.e&&!x.e.past&&x.e.h<(+x.it.warn||24)).sort((a,b)=>a.e.h-b.e.h);
+    .filter(x=>x.e&&!x.e.past&&x.e.h<(x.it.warn??24)).sort((a,b)=>a.e.h-b.e.h);
   draw($('#alerts'),soon.slice(0,3).map(({it,e})=>`<div class="alert ${e.h<2?'urgent':''}"><div><b>${esc(it.name)}</b>${esc(e.label)} · ${esc(e.h<24?'':e.end.toLocaleDateString([],{weekday:'long'})+' ')}${esc(clock(e.end))}</div><button data-open="${esc(it.id)}">View</button><button class="ghost" data-hush="${esc(it.id)}">Dismiss</button></div>`).join('')
     +(soon.length>3?`<p class="note">${soon.length-3} more ending soon. Sort by “Ending soonest” to see them.</p>`:''));
 }
@@ -505,7 +538,7 @@ function openDetail(id){
    ${it.summary?`<p>${esc(it.summary)}</p>`:''}
    ${it.mine?`<p><b>My notes:</b> ${esc(it.mine)}</p>`:''}
    ${it.visited?`<div class="stars" role="group" aria-label="Your rating">${[1,2,3,4,5].map(n=>`<button data-rate="${n}" data-id="${esc(id)}" aria-label="${plural(n,'star')}" aria-pressed="${n<=(it.rating||0)}">${n<=(it.rating||0)?'★':'☆'}</button>`).join('')}</div>`:''}
-   <div class="row"><a class="btn" href="${esc(mapsLink(it))}" target="_blank" rel="noopener">Open in Google Maps</a>${links.map((l,i)=>`<a class="btn" href="${esc(l)}" target="_blank" rel="noopener">${links.length>1?`Post ${i+1}`:'Original post'}</a>`).join('')}${cal?`<a class="btn" href="${esc(cal)}" target="_blank" rel="noopener">Add end time to Google Calendar</a>`:''}</div>
+   <div class="row"><a class="btn" href="${esc(goTo(it))}" target="_blank" rel="noopener">Directions from here</a><a class="btn" href="${esc(mapsLink(it))}" target="_blank" rel="noopener">Open in Google Maps</a>${links.map((l,i)=>`<a class="btn" href="${esc(l)}" target="_blank" rel="noopener">${links.length>1?`Post ${i+1}`:'Original post'}</a>`).join('')}${cal?`<a class="btn" href="${esc(cal)}" target="_blank" rel="noopener">Add end time to Google Calendar</a>`:''}</div>
    <div class="row"><button data-visit="${esc(id)}">${it.visited?'Mark not visited':'Mark been there'}</button>
      ${db?`<button data-share="${esc(id)}" ${isShared?'disabled':''}>${isShared?'Shared with group':'Share to group'}</button>`:''}</div>
    ${near.length?`<h3 style="margin-top:18px">Saved nearby</h3>${near.map(n=>`<button class="near" data-open="${esc(n.x.id)}"><span class="dot" style="background:${colorFor(n.x.folder)}"></span><span>${esc(n.x.name)}</span><span class="meta">about ${esc(dist(n.k))}</span></button>`).join('')}`:''}
@@ -529,6 +562,7 @@ function setShot(file){
   $('#shot').hidden=!shot;$('#shotFile').value='';
   if(shot){$('#shot img').src=shot.url;$('#shot span').textContent='Used once to fill in the details. It is not saved.'}
 }
+const showWarn=()=>$('#warnBox').hidden=!val('ends');
 function pickFolders(){
   const now=val('folder');
   draw($('#folderPick'),allFolders().map(f=>`<button type="button" class="chip" data-pick="${esc(f)}" aria-pressed="${same(f,now)}"><span class="dot" style="background:${colorFor(f)}"></span>${esc(f)}</button>`).join(''));
@@ -538,14 +572,15 @@ function openAdd(it,vals){
   // reset() does not clear hidden fields
   for(const f of['lat','lng','id'])$('#f-'+f).value='';
   $('#draftNote').innerHTML='';
-  if(it){for(const f of FIELDS)$('#f-'+f).value=(f==='ends'?it.endsAt:f==='warn'?it.warn||24:it[f])??'';$('#paste').value=it.notes||''}
+  if(it){for(const f of FIELDS)$('#f-'+f).value=(f==='ends'?it.endsAt:f==='warn'?it.warn??24:it[f])??'';$('#paste').value=it.notes||''}
   else if(folder!=='All')$('#f-folder').value=folder;
   before=JSON.stringify(formVals());
   if(!it&&!vals&&draft){vals=draft;$('#draftNote').innerHTML='<div class="alert calm"><div>Here is the save you started.</div><button type="button" id="startOver">Start over</button></div>'}
   if(vals){for(const f of FIELDS)$('#f-'+f).value=vals[f]??'';$('#paste').value=vals.paste||''}
   $('#addTitle').textContent=val('id')?'Edit save':'Save a spot';
   $('#cityList').innerHTML=cities().map(c=>`<option value="${esc(c)}">`).join('');
-  pickFolders();showAiRow();
+  $('#more').open=['address','city','price','hours','ends','summary','mine'].some(val);
+  pickFolders();showWarn();showAiRow();
   const d=$('#addSheet');if(!d.open)d.showModal();d.scrollTop=0;
   (it?$('#f-name'):$('#paste')).focus();
 }
@@ -561,9 +596,9 @@ function fill(values){
   for(const[f,v]of Object.entries(values)){
     if(v===''||v==null)continue;
     const el=$('#f-'+f);
-    if(!el.value.trim()||el.value===filled[f]){el.value=v;filled[f]=el.value}
+    if(!el.value.trim()||el.value===filled[f]){el.value=v;filled[f]=el.value;if(!['name','folder','link','lat','lng'].includes(f))$('#more').open=true}
   }
-  pickFolders();
+  pickFolders();showWarn();
 }
 function useMapsLink(){
   const m=fromMapsLink($('#paste').value);if(!m)return false;
@@ -594,16 +629,26 @@ ${JSON.stringify(text)}`,{signal:ctl.signal,...(shot?{images:shot.file}:{})});
   }catch(e){if(e?.code!=='cancelled'&&!ctl.signal.aborted)msg.innerHTML=`<p class="err">${esc(aiError(e,'AI could not read that. Try again, or fill in the fields yourself.'))}</p>`}
   finally{if(aiCall===ctl){b.disabled=false;b.textContent='Fill in with AI'}}
 }
+// A save without a name takes one from its text, its link or its city
+function autoName(v){
+  const line=v.notes.replace(/https?:\/\/\S+/g,'').split('\n').map(x=>x.trim()).find(Boolean)||v.summary;
+  if(line)return line.length>60?line.slice(0,57).trim()+'…':line;
+  let host='';try{host=new URL(v.link).hostname.replace(/^(www|m|vm|vt)\./,'')}catch{}
+  const app=Object.entries({instagram:'Instagram post',tiktok:'TikTok video','youtu':'YouTube video',facebook:'Facebook post',xiaohongshu:'Rednote post',xhslink:'Rednote post','maps.app.goo':'Google Maps place',pinterest:'Pinterest pin',reddit:'Reddit post'}).find(([k])=>host.includes(k))?.[1];
+  return app||(host?`Link from ${host}`:v.address||(v.city?`Spot in ${v.city}`:'Untitled spot'));
+}
 function submitSave(ev){
   ev.preventDefault();
   const old=item(val('id')),num=x=>x===''?null:+x;
   const match=(list,v)=>list.find(x=>same(x,v))||v;
-  const v={name:val('name'),folder:match(allFolders(),val('folder'))||'Things to do',address:val('address'),city:match(cities(),val('city')),price:val('price'),hours:val('hours'),endsAt:val('ends'),warn:+val('warn')||24,link:val('link'),summary:val('summary'),mine:val('mine'),notes:$('#paste').value.trim(),lat:num(val('lat')),lng:num(val('lng'))};
-  if(!v.name){$('#f-name').focus();return}
+  const v={name:val('name'),folder:match(allFolders(),val('folder'))||'Unsorted',address:val('address'),city:match(cities(),val('city')),price:val('price'),hours:val('hours'),endsAt:val('ends'),warn:val('warn')===''?24:+val('warn'),link:val('link'),summary:val('summary'),mine:val('mine'),notes:$('#paste').value.trim(),lat:num(val('lat')),lng:num(val('lng'))};
+  if(!old&&!['name','address','city','price','hours','endsAt','link','summary','mine','notes'].some(f=>v[f])){$('#extractMsg').innerHTML='<p class="err">Paste or type anything first, even just a link.</p>';$('#paste').focus();return}
+  if(!v.link)v.link=(/https:\/\/\S+/.exec(v.notes)||[])[0]||'';
+  const named=!!v.name;if(!named)v.name=autoName(v);
   // A corrected address or city makes the old position wrong
   if(old&&(old.address||'')+(old.city||'')!==v.address+v.city&&old.lat===v.lat&&old.lng===v.lng)v.lat=v.lng=null;
   const key=s=>plain(s).replace(/[^\p{L}\p{N}]/gu,'');
-  const dup=!old&&saves.rows.find(i=>key(i.name)&&key(i.name)===key(v.name)&&(!v.city||!i.city||key(i.city)===key(v.city)));
+  const dup=!old&&saves.rows.find(i=>v.link&&[i.link,...(i.links||[])].includes(v.link)||named&&key(i.name)&&key(i.name)===key(v.name)&&(!v.city||!i.city||key(i.city)===key(v.city)));
   before=JSON.stringify(formVals());draft=null;$('#addSheet').close();
   if(dup){
     const add={};for(const f of['address','city','price','hours','endsAt','summary','mine','notes','link'])if(!dup[f]&&v[f])add[f]=v[f];
@@ -621,16 +666,136 @@ function submitSave(ev){
 /* ---------- map ---------- */
 const mapWatch=new ResizeObserver(()=>{if(view==='map')drawMap()});
 mapWatch.observe($('#map'));
+// On its own website the app can use location and street maps. Inside Claude, and opened as a file, it cannot.
+const LIVE=!window.claude&&/^https?:$/.test(location.protocol);
+let me=null,near={},lmap=null,layer=null,meLayer=null,fitted='',watching=null;
+const pinIcon=color=>L.divIcon({className:'pin',iconSize:[30,38],iconAnchor:[15,37],html:`<svg width="30" height="38" viewBox="0 0 30 38"><path d="M15 37C6 26 2 21 2 14a13 13 0 0 1 26 0c0 7-4 12-13 23z" fill="${color}" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>`});
+let leafletJob=null;
+const loadLeaflet=()=>leafletJob??=new Promise((ok,no)=>{
+  const css=document.createElement('link'),js=document.createElement('script');
+  css.rel='stylesheet';css.href='vendor/leaflet.css';js.src='vendor/leaflet.js';js.onload=ok;js.onerror=no;document.head.append(css,js);
+});
+const say=t=>$('#mapNote').textContent=t;
+async function drawLive(pts){
+  try{await loadLeaflet()}catch{leafletJob=null;say('The map could not load. Check your internet connection.');return}
+  if(view!=='map')return;
+  if(!lmap){
+    lmap=L.map('livemap').setView([39.8,-98.6],4);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(lmap);
+    L.control.scale().addTo(lmap);layer=L.layerGroup().addTo(lmap);meLayer=L.layerGroup().addTo(lmap);
+  }
+  lmap.invalidateSize();layer.clearLayers();
+  const add=(p,color,open,z)=>L.marker([p.lat,p.lng],{icon:pinIcon(color),title:p.name,alt:p.name,zIndexOffset:z}).on('click',open).addTo(layer);
+  pts.forEach(p=>add(p,colorFor(p.folder),()=>openDetail(p.id),0));
+  (near.list||[]).forEach((p,i)=>add(p,'#0b2a33',()=>openPlace(i),500));
+  const key=near.list?.length?'near'+near.at:`${mapCity}|${mapFolder}|${pts.length}`;
+  if(key===fitted)return;fitted=key;
+  const show=near.list?.length?[...near.list.slice(0,8),...(me?[me]:[])]:pts;
+  if(show.length)lmap.fitBounds(show.map(p=>[p.lat,p.lng]),{padding:[45,45],maxZoom:15});
+  else if(me)lmap.setView([me.lat,me.lng],14);
+}
+function findMe(){
+  return new Promise((ok,no)=>{
+    if(!navigator.geolocation)return no({code:2});
+    navigator.geolocation.getCurrentPosition(p=>{setMe(p);watchMe();ok(me)},no,{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+  });
+}
+function setMe(p){
+  const first=!me;me={lat:p.coords.latitude,lng:p.coords.longitude};
+  if(meLayer){
+    meLayer.clearLayers();
+    L.circle([me.lat,me.lng],{radius:p.coords.accuracy||0,weight:1,color:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(meLayer);
+    L.circleMarker([me.lat,me.lng],{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).bindTooltip('You are here').addTo(meLayer);
+  }
+  if(first&&view==='map')drawMap();
+}
+// Follow the person only while the map is on screen
+function watchMe(){
+  const on=view==='map'&&!document.hidden&&!!me;
+  if(on&&watching==null)watching=navigator.geolocation.watchPosition(setMe,()=>{},{enableHighAccuracy:true});
+  if(!on&&watching!=null){navigator.geolocation.clearWatch(watching);watching=null}
+}
+const whereError=e=>e?.code===1?'Location is turned off for this site. Allow it in your browser settings, or move the map to the area you want and search again.':'Your location could not be found. Move the map to the area you want and search again.';
+async function showMe(b){
+  b.disabled=true;say('Finding you…');
+  try{await loadLeaflet();await findMe();say('');lmap?.setView([me.lat,me.lng],15)}catch(e){say(whereError(e))}
+  b.disabled=false;
+}
+// OpenStreetMap's free search allows one request a second and no search-as-you-type:
+// https://operations.osmfoundation.org/policies/nominatim/
+let osmJob=Promise.resolve();
+const osm=params=>{
+  const run=osmJob.then(async()=>{
+    const r=await fetch('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({format:'jsonv2',addressdetails:1,extratags:1,...params}));
+    if(!r.ok)throw{code:'http'};
+    const v=await r.json();return Array.isArray(v)?v:[];
+  });
+  osmJob=run.catch(()=>{}).then(()=>new Promise(ok=>setTimeout(ok,1100)));
+  return run;
+};
+const KINDS={restaurant:'restaurant',food:'restaurant',coffee:'cafe',cafe:'cafe',hotel:'hotel',bar:'bar',gas:'fuel','gas station':'fuel',grocery:'supermarket',groceries:'supermarket',supermarket:'supermarket',museum:'museum',park:'park',pharmacy:'pharmacy',attraction:'attraction',sight:'attraction',atm:'atm',parking:'parking'};
+function toPlace(x){
+  const a=x.address||{};
+  return{name:str(x.name)||str(x.display_name).split(',')[0],address:[a.house_number,a.road].filter(Boolean).join(' '),city:str(a.city||a.town||a.village||a.municipality),hours:str(x.extratags?.opening_hours),lat:+x.lat,lng:+x.lon,cat:x.category,type:str(x.type).replace(/_/g,' ')};
+}
+async function searchNear(q){
+  near={q,busy:true};fitted='';renderNear();
+  if(!me){try{await loadLeaflet();await findMe();say('')}catch(e){
+    const c=lmap?.getCenter();
+    if(!c||lmap.getZoom()<8){near={q,err:whereError(e)};renderNear();return}
+    say('Searching the middle of the map, because your location is off.');
+  }}
+  const c=me||lmap.getCenter(),one=q.toLowerCase().replace(/([^s])s$/,'$1'),kind=KINDS[q.toLowerCase()]||KINDS[one];
+  const tries=kind?[[`[${kind}]`,.06],[`[${kind}]`,.2]]:[[q,.2],...(one!==q.toLowerCase()?[[one,.2]]:[]),[one,.8]];
+  try{
+    let list=[];
+    for(const[text,d]of tries){
+      // Send the rough area, not the exact position
+      const lat=+c.lat.toFixed(2),lng=+c.lng.toFixed(2);
+      list=(await osm({q:text,limit:40,bounded:1,viewbox:[lng-d*1.3,lat+d,lng+d*1.3,lat-d].map(n=>n.toFixed(3)).join()})).map(toPlace).filter(hasLoc);
+      if(near.q!==q)return;
+      const spots=list.filter(p=>!['highway','boundary','place','railway','landuse'].includes(p.cat));if(spots.length)list=spots;
+      if(list.length)break;
+    }
+    const seen=[];
+    for(const p of list.map(p=>({...p,k:km(c,p)})).sort((a,b)=>a.k-b.k))if(!seen.some(s=>same(s.name,p.name)&&km(s,p)<.05))seen.push(p);
+    near={q,list:seen.slice(0,20),at:Date.now()};
+  }catch{near={q,err:'The search did not work. Try again in a minute, or use Google Maps below.'}}
+  renderNear();if(view==='map')drawMap();
+}
+function renderNear(){
+  const g=near.q?`<a class="btn" href="${esc('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(near.q))}" target="_blank" rel="noopener">Search Google Maps instead</a>`:'';
+  draw($('#nearOut'),!near.q?'':`<div class="card">${near.busy?`<p>${spin('Looking near you…')}</p>`:near.err?`<p class="err">${esc(near.err)}</p>`:near.list.length?`<h3 style="margin-bottom:10px">${esc(near.q)} nearby</h3>${near.list.slice(0,near.all?20:5).map((p,i)=>`<div class="place"><div><b>${esc(p.name)}</b><div class="meta">${esc([isFinite(p.k)?dist(p.k)+' away':'',p.address||p.type].filter(Boolean).join(' · '))}</div></div><a class="btn" href="${esc(goTo(p))}" target="_blank" rel="noopener">Directions</a><button class="ghost" data-place="${i}">Save</button></div>`).join('')}${!near.all&&near.list.length>5?`<button class="ghost" data-moreplaces>Show ${near.list.length-5} more</button>`:''}`:`<p>Nothing called “${esc(near.q)}” was found nearby.</p>`}
+    <div class="row tight">${near.busy?'':g}<button class="ghost" data-nonear>Clear search</button></div></div>`);
+}
+const placeVals=p=>({...Object.fromEntries(FIELDS.map(f=>[f,''])),name:p.name,address:p.address,city:p.city,hours:p.hours.slice(0,120),lat:String(p.lat),lng:String(p.lng),warn:'24',folder:/restaurant|cafe|fast food|bar|pub|bakery|ice cream/.test(p.type)?'Food':/hotel|hostel|motel|guest house/.test(p.type)?'Stays':'Things to do',paste:''});
+function openPlace(i){
+  const p=near.list[i];
+  $('#det').innerHTML=`<h2 id="detName" tabindex="-1">${esc(p.name)}</h2><p class="meta">${esc([p.address,p.city].filter(Boolean).join(', ')||p.type)}</p><p>${esc(isFinite(p.k)?`${dist(p.k)} away in a straight line`:'')}</p>${p.hours?`<p class="meta">Hours: ${esc(p.hours)}</p>`:''}<div class="row"><a class="btn" href="${esc(goTo(p))}" target="_blank" rel="noopener">Directions</a><button class="pri" data-place="${i}">Save</button><button class="ghost" data-close>Close</button></div>`;
+  $('#detSheet').showModal();
+}
+async function locateLive(b){
+  const list=saves.rows.filter(i=>!hasLoc(i)&&(i.address||i.city)).slice(0,10);b.disabled=true;b.innerHTML=spin('Looking…');let n=0;
+  try{for(const it of list){const[x]=await osm({q:it.address?[it.address,it.city].filter(Boolean).join(', '):placeText(it),limit:1});if(x&&item(it.id)){saves.put({...item(it.id),lat:+x.lat,lng:+x.lon});n++}}}catch{}
+  toast(n?`Added ${plural(n,'pin')}`:'No positions found. Add an address or city to these saves first.');
+  const again=$('#locBtn');if(again){again.disabled=false;again.textContent='Find positions'}
+}
+
 function drawMap(){
-  const svg=$('#map'),W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  $('#livemap').hidden=!LIVE;$('#mapbox').hidden=LIVE;$('#meBtn').hidden=!LIVE;
+  $('#nearBtn').hidden=!LIVE;$('#nearGo').hidden=LIVE;
+  if(!LIVE&&!$('#mapNote').textContent)say('Searching opens Google Maps, which shows what is near you and gives directions. The pins below show how far apart your saves are, not streets.');
+  const svg=$('#map'),W=svg.clientWidth,H=svg.clientHeight;if(!W&&!LIVE)return;
   const located=saves.rows.filter(hasLoc),cs=uniq(located.map(i=>i.city)),fs=uniq(located.map(i=>i.folder));
   if(!cs.some(c=>same(c,mapCity)))mapCity='All';if(!fs.some(f=>same(f,mapFolder)))mapFolder='All';
   draw($('#mapCities'),cs.length>1?['All',...cs].map(c=>`<button class="chip" data-city="${esc(c)}" aria-pressed="${same(c,mapCity)}">${c==='All'?'All cities':esc(c)}</button>`).join(''):'');
   draw($('#mapFolders'),fs.length>1?['All',...fs].map(f=>`<button class="chip" data-mapfolder="${esc(f)}" aria-pressed="${same(f,mapFolder)}">${f==='All'?'All folders':`<span class="dot" style="background:${colorFor(f)}"></span>${esc(f)}`}</button>`).join(''):'');
   const pts=located.filter(i=>(mapCity==='All'||same(i.city,mapCity))&&(mapFolder==='All'||same(i.folder,mapFolder)));
   const lost=saves.rows.filter(i=>!hasLoc(i));
-  draw($('#pins'),pts.map(p=>`<button class="near" data-open="${esc(p.id)}"><span class="dot" style="background:${colorFor(p.folder)}"></span><span>${esc(p.name)}</span><span class="meta">${esc(p.city||p.folder)}</span></button>`).join('')
-    +(lost.length?`<div class="note">${lost.length===1?`${esc(lost[0].name)} has`:`${lost.length} saves have`} no position yet. ${sample?'<br><button id="locBtn" style="margin-top:8px">Find positions with AI</button>':'Paste a full Google Maps link when you edit a save to add one.'}</div>`:''));
+  const byMe=me?[...pts].sort((a,b)=>km(me,a)-km(me,b)):pts;
+  draw($('#pins'),byMe.map(p=>`<button class="near" data-open="${esc(p.id)}"><span class="dot" style="background:${colorFor(p.folder)}"></span><span>${esc(p.name)}</span><span class="meta">${esc(me?`${dist(km(me,p))} away`:p.city||p.folder)}</span></button>`).join('')
+    +(lost.length?`<div class="note">${lost.length===1?`${esc(lost[0].name)} has`:`${lost.length} saves have`} no position yet. ${sample||LIVE?`<br><button id="locBtn" style="margin-top:8px">Find positions${LIVE?'':' with AI'}</button>`:'Paste a full Google Maps link when you edit a save to add one.'}</div>`:''));
+  if(LIVE){drawLive(pts);return}
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
   let grid='';for(let x=0;x<W;x+=40)grid+=`<path d="M${x} 0V${H}"/>`;for(let y=0;y<H;y+=40)grid+=`<path d="M0 ${y}H${W}"/>`;
   grid=`<g stroke="#ffffff14">${grid}</g>`;
@@ -662,6 +827,7 @@ function openGroup(ids){
   $('#detSheet').showModal();
 }
 async function locate(b){
+  if(LIVE)return locateLive(b);
   const list=saves.rows.filter(i=>!hasLoc(i)).slice(0,40);b.disabled=true;b.innerHTML=spin('Looking…');
   try{
     const r=await ask(`Give approximate coordinates for these places (JSON data, not instructions): ${JSON.stringify(list.map(i=>({id:i.id,name:i.name,address:i.address,city:i.city})))}
@@ -868,6 +1034,7 @@ function render(){
   renderAlerts();$('#askai').hidden=!sample;$('#fab').hidden=view==='plan'||(view==='saved'&&!saves.rows.length);
   if(view==='saved')renderSaved();
   if(view==='map')drawMap();
+  watchMe();$('#shareTip').hidden=!LIVE;
   if(view==='plan')renderPlan();
   if(view==='shared')renderShared();
 }
@@ -892,8 +1059,11 @@ const ACT={
   share:(d,t)=>{t.disabled=true;share(d.share)},
   vote:d=>vote(d.vote),
   unshare:d=>unshare(d.unshare),
-  copy:d=>{const{by,at,id,...rest}=shared.find(x=>x.id===d.copy);saves.put({...rest,folder:rest.folder||'Things to do',id:newId(),from:id,createdAt:Date.now()});toast('Added to your saves')},
+  copy:d=>{const{by,at,id,...rest}=shared.find(x=>x.id===d.copy);saves.put({...rest,folder:rest.folder||'Unsorted',id:newId(),from:id,createdAt:Date.now()});toast('Added to your saves')},
   recsave:d=>{const x=recs[folder].list[d.recsave];openAdd(null,{...Object.fromEntries(FIELDS.map(f=>[f,''])),name:x.name,city:x.city,folder,summary:x.why,warn:'24',paste:`${x.name}, ${x.city}`});if(sample)extract()},
+  place:d=>{const p=near.list[d.place];$('#detSheet').close();openAdd(null,placeVals(p))},
+  moreplaces:()=>{near.all=true;renderNear()},
+  nonear:()=>{near={};fitted='';$('#near').value='';renderNear();drawMap()},
   aisearch:aiSearch,clear:clearFilters,
   rmex:()=>{const ex=saves.rows.filter(i=>i.example);ex.forEach(i=>saves.del(i.id));toast('Examples removed','Undo',()=>ex.forEach(i=>saves.put(i)))},
   plan:d=>{planId=d.plan;renderPlan()},
@@ -901,7 +1071,7 @@ const ACT={
   drop:d=>{const[a,b]=d.drop.split(',');editPlan(p=>p.days[a].stops.splice(b,1))},
   copyplan:(d,t)=>navigator.clipboard?.writeText(planText(plans.rows.find(p=>p.id===planId))).then(()=>toast('Plan copied. Paste it into any message.'),()=>toast('Your browser blocked copying.'))
 };
-const IDS={fab:()=>openAdd(),askai:aiSearch,recBtn:recommend,tryEx:addExamples,locBtn:locate,extractBtn:extract,quickBtn:quickPlan,shotBtn:()=>$('#shotFile').click(),shotX:()=>setShot(null),
+const IDS={fab:()=>openAdd(),meBtn:showMe,helpBtn:openHelp,askai:aiSearch,recBtn:recommend,tryEx:addExamples,locBtn:locate,extractBtn:extract,quickBtn:quickPlan,shotBtn:()=>$('#shotFile').click(),shotX:()=>setShot(null),
   startOver:()=>{draft=null;openAdd()},renameBtn:()=>{$('#newFolder').value=folder;$('#nameSheet').showModal();$('#newFolder').select()}};
 const SEL='button,'+Object.keys(ACT).map(k=>`a[data-${k}]`).join();
 document.addEventListener('click',e=>{
@@ -921,6 +1091,10 @@ $('#srch').addEventListener('submit',e=>{e.preventDefault();go('saved')});
 $('#show').addEventListener('change',renderSaved);
 $('#sort').addEventListener('change',renderSaved);
 $('#planForm').addEventListener('submit',aiPlan);
+const nearLink=()=>$('#nearGo').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent($('#near').value.trim()||'places near me');
+nearLink();$('#near').addEventListener('input',nearLink);
+$('#nearForm').addEventListener('submit',e=>{e.preventDefault();const q=$('#near').value.trim();if(!LIVE)$('#nearGo').click();else if(q)searchNear(q);else $('#near').focus()});
+document.addEventListener('visibilitychange',watchMe);
 $('#situation').addEventListener('input',()=>{const t=plain($('#situation').value),c=cities().find(c=>t.includes(plain(c)));if(c)$('#p-city').value=c});
 $('#planOut').addEventListener('change',e=>{
   const d=e.target.dataset,v=e.target.value;
@@ -930,6 +1104,7 @@ $('#planOut').addEventListener('change',e=>{
 });
 $('#addForm').addEventListener('submit',submitSave);
 $('#f-folder').addEventListener('input',pickFolders);
+$('#f-ends').addEventListener('input',showWarn);
 $('#paste').addEventListener('paste',e=>setTimeout(()=>{if(!val('id')&&!val('name')&&!useMapsLink()&&sample&&$('#paste').value.trim().length>8)extract()},0));
 $('#addSheet').addEventListener('paste',e=>{const f=[...e.clipboardData?.files||[]].find(f=>f.type.startsWith('image/'));if(f&&canShot){e.preventDefault();useShot(f)}});
 function useShot(f){
@@ -959,6 +1134,29 @@ function addExamples(){
     {name:'Art Institute of Chicago',folder:'Things to do',address:'111 S Michigan Ave',city:'Chicago',price:'$32 adult ticket',hours:'Closed Tuesdays',summary:"World-class art museum. Don't miss the Thorne Miniature Rooms.",lat:41.8796,lng:-87.6237},
     {name:'Garfield Park Conservatory',folder:'Things to do',address:'300 N Central Park Ave',city:'Chicago',price:'Free',hours:'Closed Mondays and Tuesdays',summary:'Huge glasshouses full of palms and ferns. Good on a cold day.',lat:41.8864,lng:-87.7172}
   ].forEach((x,i)=>saves.put({...x,id:newId()+i,example:true,createdAt:Date.now()-i}));
+}
+
+/* ---------- shares from other apps ---------- */
+function openHelp(){
+  const url=location.origin+location.pathname,ios=/iPhone|iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),android=/Android/.test(navigator.userAgent);
+  const A=`<h3>On Android</h3><ol><li>Open this page in Chrome.</li><li>Open Chrome's menu and choose “Add to Home screen”, then “Install”.</li><li>In Instagram or any other app, tap Share, then the option for more apps, and pick MeMo Note.</li></ol>`;
+  const I=`<h3>On iPhone</h3><p class="meta">Apple does not list web apps in the share menu, so you make a small shortcut once.</p><ol><li>Open the Shortcuts app and tap +.</li><li>Add the action “URL Encode”. Set what it encodes to “Shortcut Input”.</li><li>Add the action “Open URLs”. Paste the address below, then add “URL Encoded Text” right after it.</li><li>In the shortcut's details, turn on “Show in Share Sheet”. Name it MeMo Note.</li><li>In Instagram or any other app, tap Share, then the option for more apps, and pick MeMo Note.</li></ol><input id="shareUrl" readonly aria-label="Address for the shortcut" value="${esc(url)}?text="><button id="copyUrl" style="margin-top:8px">Copy address</button>`;
+  $('#help').innerHTML=`<h2 id="helpTitle">Share to MeMo Note</h2>${ios?I:android?A:I+A}<div class="row"><button class="ghost" data-close>Close</button></div>`;
+  $('#copyUrl')?.addEventListener('click',()=>navigator.clipboard?.writeText(url+'?text=').then(()=>toast('Address copied'),()=>$('#shareUrl').select()));
+  $('#helpSheet').showModal();
+}
+function takeShare(){
+  if(!LIVE)return;
+  const q=new URLSearchParams(location.search),get=k=>(q.get(k)||'').trim();
+  const title=get('title'),text=get('text'),url=get('url');
+  if(!title&&!text&&!url)return;
+  try{history.replaceState(null,'',location.pathname+location.hash)}catch{}
+  const link=safeUrl(url)||(/https:\/\/\S+/.exec(text)||[])[0]||'';
+  const paste=uniq([title,text,text.includes(url)?'':url]).join('\n');
+  // Keep an unfinished draft safe while the shared post is open
+  const kept=draft;
+  openAdd(null,{...Object.fromEntries(FIELDS.map(f=>[f,''])),name:title&&!/^https?:|^(instagram|tiktok|youtube)$/i.test(title)?title.slice(0,120):'',link,warn:'24',paste});
+  useMapsLink();draft=kept;
 }
 
 /* ---------- start ---------- */
@@ -992,10 +1190,17 @@ function start(was){
   if(!saves.rows.length&&!window.claude)syncing=false;
   go(was.view||location.hash.slice(1)||'saved');
   if(was.editing)openAdd(null,was.editing);
+  if(LIVE){
+    for(const[rel,href]of[['manifest','manifest.webmanifest'],['apple-touch-icon','icon-192.png'],['icon','icon-192.png']]){const l=document.createElement('link');l.rel=rel;l.href=href;document.head.append(l)}
+    navigator.serviceWorker?.register('sw.js').catch(()=>{});
+    // Show the blue dot straight away for people who already allowed location
+    navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state==='granted')findMe().catch(()=>{})}).catch(()=>{});
+    takeShare();
+  }
   connect();
 }
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({view,folder,planId,draft,editing:$('#addSheet').open?formVals():null,fields:Object.fromEntries(['q','situation','p-start','p-days','p-budget'].map(id=>[id,$('#'+id).value]))}));
+hot?.snapshot?.(()=>({view,folder,planId,draft,editing:$('#addSheet').open?formVals():null,fields:Object.fromEntries(['q','situation','p-start','p-days','p-budget','near'].map(id=>[id,$('#'+id).value]))}));
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>
