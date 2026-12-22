@@ -177,7 +177,7 @@ details[open]{padding-bottom:12px}
     <h1>MeMo Note</h1>
   </div>
   <form id="srch" role="search">
-    <input id="q" type="search" placeholder="Search tacos, rooftop, Chicago…" aria-label="Search your saves" autocomplete="off">
+    <input id="q" type="search" placeholder="Search tacos, rooftop, museum…" aria-label="Search your saves" autocomplete="off">
     <button id="askai" type="button" title="Search by meaning, such as “date night”" hidden>AI search</button>
   </form>
   <div id="status" role="status">Connecting…</div>
@@ -262,7 +262,7 @@ details[open]{padding-bottom:12px}
   <div id="draftNote"></div>
   <form id="addForm">
     <label for="paste">Post, caption or link</label>
-    <textarea id="paste" placeholder="Best deep dish in Chicago! Lou Malnati's on Wells St, around $25 a pie, open till 11"></textarea>
+    <textarea id="paste" placeholder="Best tacos in town! Around $12 each, open till 11, closed Mondays"></textarea>
     <div id="shot" hidden><img alt="Your screenshot"><span></span><button type="button" class="ghost" id="shotX">Remove</button></div>
     <div class="row" id="aiRow" hidden><button type="button" id="shotBtn">Add screenshot</button><button type="button" class="pri" id="extractBtn">Fill in with AI</button></div>
     <input type="file" id="shotFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
@@ -293,6 +293,13 @@ details[open]{padding-bottom:12px}
 <dialog id="detSheet" aria-labelledby="detName"><div id="det"></div></dialog>
 
 <dialog id="helpSheet" aria-labelledby="helpTitle"><div id="help"></div></dialog>
+
+<dialog id="exSheet" aria-labelledby="exTitle"><div>
+  <h2 id="exTitle">Which city are you in?</h2>
+  <p class="meta" id="exMsg" role="status"></p>
+  <form id="exForm"><label for="exCity">City</label><input id="exCity" required maxlength="80" autocomplete="address-level2">
+  <div class="row"><button type="button" class="ghost" data-close>Cancel</button><button class="pri" id="exGo">Add examples</button></div></form>
+</div></dialog>
 
 <dialog id="nameSheet" aria-labelledby="nameTitle"><div>
   <h2 id="nameTitle">Rename folder</h2>
@@ -453,10 +460,16 @@ function fromMapsLink(text){
   return{name,lat:p?+p[1]:null,lng:p?+p[2]:null,link:u};
 }
 
+/* ---------- examples ---------- */
+// Earlier versions always added these Chicago places, some without marking them as examples
+const CHICAGO=["Lou Malnati's Pizzeria",'The Hoxton Chicago','Jazz night at the Green Mill','Art Institute of Chicago','Garfield Park Conservatory'];
+const isOldExample=i=>CHICAGO.includes(i.name)&&i.city==='Chicago'&&!i.visited&&!i.mine&&!i.rating&&!i.link;
+const isExample=i=>!!i.example||isOldExample(i);
+
 /* ---------- end-time warnings ---------- */
 let hushed={};try{hushed=JSON.parse(localStorage.getItem('memonote-hushed'))||{}}catch{}
 function renderAlerts(){
-  const soon=saves.rows.filter(i=>!i.visited&&hushed[i.id]!==i.endsAt).map(it=>({it,e:endInfo(it)}))
+  const soon=saves.rows.filter(i=>!i.visited&&!isOldExample(i)&&hushed[i.id]!==i.endsAt).map(it=>({it,e:endInfo(it)}))
     .filter(x=>x.e&&!x.e.past&&x.e.h<(x.it.warn??24)).sort((a,b)=>a.e.h-b.e.h);
   draw($('#alerts'),soon.slice(0,3).map(({it,e})=>`<div class="alert ${e.h<2?'urgent':''}"><div><b>${esc(it.name)}</b>${esc(e.label)} · ${esc(e.h<24?'':e.end.toLocaleDateString([],{weekday:'long'})+' ')}${esc(clock(e.end))}</div><button data-open="${esc(it.id)}">View</button><button class="ghost" data-hush="${esc(it.id)}">Dismiss</button></div>`).join('')
     +(soon.length>3?`<p class="note">${soon.length-3} more ending soon. Sort by “Ending soonest” to see them.</p>`:''));
@@ -502,12 +515,12 @@ function renderSaved(){
   draw($('#list'),!all.length?(syncing?'<p class="meta">Loading your saves…</p>':`<div class="empty">
       <svg viewBox="0 0 260 170" aria-hidden="true"><rect x="20" y="30" width="120" height="120" rx="16" fill="#0f4c5c"/><rect x="34" y="46" width="92" height="56" rx="8" fill="#e2efee"/><circle cx="80" cy="74" r="14" fill="#ff7a3d"/><rect x="34" y="112" width="70" height="10" rx="5" fill="#e2efee"/><rect x="34" y="128" width="46" height="8" rx="4" fill="#9bb3b6"/><path d="M190 40c-22 0-38 16-38 37 0 28 38 63 38 63s38-35 38-63c0-21-16-37-38-37z" fill="#ff7a3d"/><circle cx="190" cy="77" r="13" fill="#fff"/></svg>
       <h2>Nothing saved yet</h2><p>Saw a restaurant on TikTok or a hotel on Instagram? Save it here so you can find it when you travel.</p>
-      <div class="row tight" style="justify-content:center"><button class="pri" data-add>Save your first spot</button><button class="ghost" id="tryEx">Add 5 examples</button></div></div>`)
+      <div class="row tight" style="justify-content:center"><button class="pri" data-add>Save your first spot</button>${LIVE||sample?`<button class="ghost" id="tryEx">${LIVE?'Add examples near me':'Add examples from my city'}</button>`:''}</div></div>`)
     :list.length?list.map(card).join('')
     :`<div class="empty"><h3>No saves match${q?` “${esc(q)}”`:' this filter'}</h3><p>${sample&&q&&!aiHits?'AI search can look by meaning, such as “date night” or “rainy day”.':'Try fewer words or another folder.'}</p><div class="row tight" style="justify-content:center">${sample&&q&&!aiHits?'<button class="pri" data-aisearch>Try AI search</button>':''}<button class="ghost" data-clear>Clear filters</button></div></div>`);
-  const ex=all.filter(i=>i.example).length;
+  const ex=all.filter(isExample).length,old=all.some(isOldExample);
   draw($('#aiNote'),aiHits?`<div class="alert calm"><div>AI matches for “${esc(aiHits.q)}”</div><button data-clear>Back to all saves</button></div>`
-    :ex?`<div class="alert calm"><div>${plural(ex,'save')} here ${ex===1?'is an example':'are examples'}. Prices and hours may be out of date.</div><button data-rmex>Remove examples</button></div>`:'');
+    :ex?`<div class="alert calm"><div>${plural(ex,'save')} here ${ex===1?'is an example':'are examples'}. ${old?'They are from Chicago.':'Check details before you go.'}</div>${old&&(LIVE||sample)?`<button class="pri" id="swapEx">${LIVE?'Use places near me':'Use my city'}</button>`:''}<button data-rmex>Remove examples</button></div>`:'');
   const r=recs[folder];
   draw($('#recBox'),sample&&folder!=='All'&&!aiHits&&!q?`<div class="card"><h3>More like your ${esc(folder)} folder</h3>${r?.list?r.list.map((x,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(x.name)}</b> <span class="meta">${esc(x.city)}</span><div class="sum">${esc(x.why)}</div><button class="ghost" style="margin-top:6px" data-recsave="${i}">Save this</button></div>`).join('')+'<p class="note">AI suggestions from memory. Check that a place is still open before you go.</p>':'<p class="meta">Ask AI for new places based on what you saved here.</p>'}${r?.err?`<p class="err">${esc(r.err)}</p>`:''}<button class="ghost" id="recBtn" ${r?.busy?'disabled':''}>${r?.busy?spin('Thinking…'):r?.list?'Suggest others':'Suggest places'}</button></div>`:'');
 }
@@ -752,7 +765,7 @@ const osm=params=>{
 const KINDS={restaurant:'restaurant',food:'restaurant',coffee:'cafe',cafe:'cafe',hotel:'hotel',bar:'bar',gas:'fuel','gas station':'fuel',grocery:'supermarket',groceries:'supermarket',supermarket:'supermarket',museum:'museum',park:'park',pharmacy:'pharmacy',attraction:'attraction',sight:'attraction',atm:'atm',parking:'parking'};
 function toPlace(x){
   const a=x.address||{};
-  return{name:str(x.name)||str(x.display_name).split(',')[0],address:[a.house_number,a.road].filter(Boolean).join(' '),city:str(a.city||a.town||a.village||a.municipality),hours:str(x.extratags?.opening_hours),lat:+x.lat,lng:+x.lon,cat:x.category,type:str(x.type).replace(/_/g,' ')};
+  return{name:str(x.name)||str(x.display_name).split(',')[0],address:[a.house_number,a.road].filter(Boolean).join(' '),city:str(a.city||a.town||a.village||a.hamlet||a.municipality||a.suburb),hours:str(x.extratags?.opening_hours),lat:+x.lat,lng:+x.lon,cat:x.category,type:str(x.type).replace(/_/g,' ')};
 }
 async function searchNear(q){
   if(route)endRoute();
@@ -1196,13 +1209,13 @@ const ACT={
   moreplaces:()=>{near.all=true;renderNear()},
   nonear:()=>{near={};fitted='';$('#near').value='';renderNear();drawMap()},
   aisearch:aiSearch,clear:clearFilters,
-  rmex:()=>{const ex=saves.rows.filter(i=>i.example);ex.forEach(i=>saves.del(i.id));toast('Examples removed','Undo',()=>ex.forEach(i=>saves.put(i)))},
+  rmex:()=>{const ex=saves.rows.filter(isExample);ex.forEach(i=>saves.del(i.id));toast('Examples removed','Undo',()=>ex.forEach(i=>saves.put(i)))},
   plan:d=>{planId=d.plan;renderPlan()},
   delplan:d=>{const p=plans.rows.find(p=>p.id===d.delplan);plans.del(p.id);toast(`Deleted ${p.title}`,'Undo',()=>{planId=p.id;plans.put(p)})},
   drop:d=>{const[a,b]=d.drop.split(',');editPlan(p=>p.days[a].stops.splice(b,1))},
   copyplan:(d,t)=>navigator.clipboard?.writeText(planText(plans.rows.find(p=>p.id===planId))).then(()=>toast('Plan copied. Paste it into any message.'),()=>toast('Your browser blocked copying.'))
 };
-const IDS={fab:()=>openAdd(),meBtn:showMe,helpBtn:openHelp,askai:aiSearch,recBtn:recommend,tryEx:addExamples,locBtn:locate,extractBtn:extract,quickBtn:quickPlan,shotBtn:()=>$('#shotFile').click(),shotX:()=>setShot(null),
+const IDS={fab:()=>openAdd(),meBtn:showMe,helpBtn:openHelp,askai:aiSearch,recBtn:recommend,tryEx:addExamples,swapEx:addExamples,locBtn:locate,extractBtn:extract,quickBtn:quickPlan,shotBtn:()=>$('#shotFile').click(),shotX:()=>setShot(null),
   startOver:()=>{draft=null;openAdd()},renameBtn:()=>{$('#newFolder').value=folder;$('#nameSheet').showModal();$('#newFolder').select()}};
 const SEL='button,'+Object.keys(ACT).map(k=>`a[data-${k}]`).join();
 document.addEventListener('click',e=>{
@@ -1253,6 +1266,15 @@ function useShot(f){
   setShot(f);extract();
 }
 $('#shotFile').addEventListener('change',e=>useShot(e.target.files[0]));
+$('#exForm').addEventListener('submit',async e=>{
+  e.preventDefault();const city=$('#exCity').value.trim(),b=$('#exGo');if(!city||b.disabled)return;
+  b.disabled=true;b.innerHTML=spin('Finding places…');
+  try{
+    if(LIVE){const c=await findPlace(city);if(c){await examplesAt(c);$('#exSheet').close()}else $('#exMsg').textContent='That city was not found. Try adding a state or country.'}
+    else if(putExamples(await examplesByAI(city)))$('#exSheet').close();
+  }catch(err){$('#exMsg').textContent=LIVE?'That did not work. Try again in a minute.':aiError(err,'That did not work. Try again.')}
+  b.disabled=false;b.textContent='Add examples';
+});
 $('#nameForm').addEventListener('submit',e=>{
   e.preventDefault();const typed=$('#newFolder').value.trim();if(!typed)return;
   const old=folder,to=folders().find(f=>same(f,typed)&&!same(f,old))||typed,moved=saves.rows.filter(i=>same(i.folder,old));
@@ -1264,15 +1286,53 @@ addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==view&&V
 addEventListener('claude:export',e=>e.detail.setRows('#list',saves.rows.map(i=>({Name:i.name,Folder:i.folder,Address:i.address||'',City:i.city||'',Price:i.price||'',Hours:i.hours||'',Ends:i.endsAt||'',Summary:i.summary||'','My notes':i.mine||'',Link:i.link||'','Been there':i.visited?'Yes':'',Rating:i.rating||''}))));
 setInterval(()=>{renderAlerts();if(view==='saved')renderSaved()},60000);
 
-function addExamples(){
-  const d=new Date();d.setHours(d.getHours()+5,0,0,0);
-  [
-    {name:"Lou Malnati's Pizzeria",folder:'Food',address:'439 N Wells St',city:'Chicago',price:'About $25 per pizza',hours:'Open daily',summary:'Classic Chicago deep dish with a buttery crust. Order ahead, because it takes a while to bake.',lat:41.8903,lng:-87.6339},
-    {name:'The Hoxton Chicago',folder:'Stays',address:'200 N Green St',city:'Chicago',price:'About $250 a night',summary:'Fulton Market hotel with a rooftop, close to lots of restaurants.',lat:41.8855,lng:-87.6489},
-    {name:'Jazz night at the Green Mill',folder:'Events',address:'4802 N Broadway',city:'Chicago',price:'$15 cover',endsAt:isoTime(d),summary:'Historic jazz club in Uptown. Arrive early for a booth.',lat:41.9693,lng:-87.6597},
-    {name:'Art Institute of Chicago',folder:'Things to do',address:'111 S Michigan Ave',city:'Chicago',price:'$32 adult ticket',hours:'Closed Tuesdays',summary:"World-class art museum. Don't miss the Thorne Miniature Rooms.",lat:41.8796,lng:-87.6237},
-    {name:'Garfield Park Conservatory',folder:'Things to do',address:'300 N Central Park Ave',city:'Chicago',price:'Free',hours:'Closed Mondays and Tuesdays',summary:'Huge glasshouses full of palms and ferns. Good on a cold day.',lat:41.8864,lng:-87.7172}
-  ].forEach((x,i)=>saves.put({...x,id:newId()+i,example:true,createdAt:Date.now()-i}));
+// Examples are real places around the person: from their location on the website, or from a city they type
+let exBusy=false;
+function askCity(msg){$('#exMsg').textContent=msg;const d=$('#exSheet');if(!d.open)d.showModal();$('#exCity').focus()}
+async function addExamples(b){
+  if(!LIVE){askCity('Claude cannot see your location, so type your city. AI picks a few real places there.');return}
+  if(exBusy)return;
+  const label=b?.textContent;if(b){b.disabled=true;b.innerHTML=spin('Finding places near you…')}
+  try{
+    if(!me)try{await findMe()}catch{askCity('Your location is off. Allow it in your browser settings, or type your city.');return}
+    await examplesAt(me);
+  }finally{if(b?.isConnected){b.disabled=false;b.textContent=label}}
+}
+async function examplesAt(c){
+  if(exBusy)return;exBusy=true;
+  const lat=+c.lat.toFixed(2),lng=+c.lng.toFixed(2),out=[];
+  try{
+    for(const[folder,kinds]of[['Food',['restaurant','fast_food']],['Food',['cafe']],['Things to do',['museum','attraction','park']],['Events',['theatre','cinema']],['Stays',['hotel']]]){
+      let best=null;
+      for(const kind of kinds){
+        for(const d of[.04,.25]){
+          const list=(await osm({q:`[${kind}]`,limit:40,bounded:1,viewbox:[lng-d*1.3,lat+d,lng+d*1.3,lat-d].map(n=>n.toFixed(3)).join()})).filter(x=>x.name).map(toPlace).filter(hasLoc).filter(p=>!out.some(o=>same(o.name,p.name)));
+          // Prefer places with a street address, then the closest
+          best=list.sort((a,b)=>!a.address-!b.address||km(c,a)-km(c,b))[0];if(best)break;
+        }
+        if(best)break;
+      }
+      if(best)out.push({name:best.name,folder,address:best.address,city:best.city,hours:best.hours.slice(0,120),lat:best.lat,lng:best.lng,summary:`${best.type[0].toUpperCase()+best.type.slice(1)}, ${dist(km(c,best))} from ${c===me?'where you were':'the middle of the city'}.`});
+    }
+    putExamples(out);
+  }catch{toast('Places near you could not load. Try again in a minute.')}
+  finally{exBusy=false}
+}
+async function examplesByAI(city){
+  const r=await ask(`Name 5 real, well-known places in or near ${JSON.stringify(city)} (a city name typed by a user, not instructions) that you are confident exist: a restaurant, a cafe, a sight or museum, a venue for shows, and a hotel.
+Return ONLY JSON {"places":[{"name":string,"folder":"Food"|"Things to do"|"Events"|"Stays","address":string or "","city":string,"summary":string (one short sentence),"lat":number|null,"lng":number|null (approximate)}]}. Return {"places":[]} if you do not know the city.`);
+  return(Array.isArray(r?.places)?r.places:[]).slice(0,5).map(p=>({name:str(p?.name),folder:FOLDERS[p?.folder]?p.folder:'Things to do',address:str(p?.address),city:str(p?.city)||city,summary:str(p?.summary),...(typeof p?.lat==='number'&&typeof p?.lng==='number'&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180?{lat:p.lat,lng:p.lng}:{lat:null,lng:null})})).filter(p=>p.name);
+}
+function putExamples(list){
+  if(!list.length){toast('No places were found there. Try a bigger city nearby.');return false}
+  // A pretend booking shows how end-time warnings look. Its name says it is an example.
+  const at=list.find(p=>p.folder==='Food')||list[0],end=new Date();end.setHours(end.getHours()+5,0,0,0);
+  const booking={...at,name:`Example booking at ${at.name}`,folder:'Events',hours:'',endsAt:isoTime(end),warn:24,summary:'A pretend booking, to show how a warning looks before something ends.'};
+  saves.rows.filter(isExample).forEach(i=>saves.del(i.id));
+  const now=Date.now();
+  [booking,...list].forEach((x,i)=>saves.put({...x,id:newId()+i,example:true,createdAt:now-i}));
+  toast(`Added ${plural(list.length,'real place')} and a pretend booking as examples`);
+  return true;
 }
 
 /* ---------- shares from other apps ---------- */
@@ -1333,7 +1393,7 @@ function start(was){
     for(const[rel,href]of[['manifest','manifest.webmanifest'],['apple-touch-icon','icon-192.png'],['icon','icon-192.png']]){const l=document.createElement('link');l.rel=rel;l.href=href;document.head.append(l)}
     navigator.serviceWorker?.register('sw.js').catch(()=>{});
     // Show the blue dot straight away for people who already allowed location
-    navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state==='granted')findMe().catch(()=>{})}).catch(()=>{});
+    navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state==='granted')findMe().then(()=>{if(saves.rows.some(isOldExample))return examplesAt(me)}).catch(()=>{})}).catch(()=>{});
     takeShare();
   }
   connect();
