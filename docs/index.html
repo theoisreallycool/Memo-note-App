@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MeMo Note</title>
-<meta name="claude:search" content="MeMo Note, a travel-saving app: paste a post, link or screenshot of a restaurant, hotel, event or activity and AI fills in the name, address, price and summary. Saves sort into folders, can be searched, show as pins on a map, link to directions, warn before events end, turn into an editable day-by-day trip plan, and can be shared with friends for voting. Teal and orange, with a side menu on a computer and a tab bar on a phone.">
+<meta name="claude:search" content="MeMo Note, a travel-saving app: paste a post, link or screenshot of a restaurant, hotel, event or activity and AI fills in the name, address, price and summary. Saves sort into folders, can be searched, show as pins on a map, give directions, warn before events end, turn into an editable day-by-day trip plan, and can be shared with friends for voting. Teal and orange, with a side menu on a computer and a tab bar on a phone.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -104,6 +104,14 @@ dialog>div{padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 
 #livemap{height:min(56vh,520px);border-radius:18px;margin-top:10px;isolation:isolate;border:1px solid var(--line);color:#0b2a33}
 #livemap a{color:#0f4c5c}
+/* While following a route, leave the screen to the route and the map */
+.routing>:is(h2,#nearForm,#mapNote,.chips,#pins){display:none}
+#routeTop .now{font:600 20px/1.25 Outfit,sans-serif;margin:10px 0 2px}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:11px 0;border-top:1px solid var(--line);align-items:center}
+.steps li:first-child{border:0}
+.steps svg,.now svg{width:26px;height:26px;fill:none;stroke:var(--hot-ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-6px}
+.steps li.done{opacity:.5}
 .pin{background:none;border:0}
 .pin svg{display:block;filter:drop-shadow(0 2px 2px #0006)}
 #nearForm{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
@@ -211,7 +219,9 @@ details[open]{padding-bottom:12px}
     <p class="note" id="mapNote" role="status"></p>
     <div class="chips" id="mapCities" role="group" aria-label="City"></div>
     <div class="chips" id="mapFolders" role="group" aria-label="Folder"></div>
+    <div id="routeTop"></div>
     <div id="livemap" hidden></div>
+    <div id="routeSteps"></div>
     <div id="nearOut"></div>
     <div id="mapbox"><svg id="map" role="group" aria-label="Pins of saved places"></svg></div>
     <div id="pins"></div>
@@ -432,6 +442,8 @@ const MILES=/^en(-US)?$/.test(navigator.language||'');
 const dist=k=>MILES?(k<.16?'under 0.1 mi':`${(k*.6214).toFixed(k<16?1:0)} mi`):(k<1?`${Math.max(50,Math.round(k*20)*50)} m`:`${k.toFixed(k<10?1:0)} km`);
 const placeText=i=>[i.name,i.address,i.city].filter(Boolean).join(', ');
 const goTo=i=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(!i.address&&hasLoc(i)?`${i.lat},${i.lng}`:placeText(i));
+// The website has its own directions. Claude blocks maps and location, so there the button opens Google Maps.
+const wayBtn=(i,label,attrs)=>LIVE?`<button ${attrs}>${label}</button>`:`<a class="btn" href="${esc(goTo(i))}" target="_blank" rel="noopener">${label}</a>`;
 const mapsLink=i=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(placeText(i));
 // A full Google Maps link already holds the name and position
 function fromMapsLink(text){
@@ -538,7 +550,7 @@ function openDetail(id){
    ${it.summary?`<p>${esc(it.summary)}</p>`:''}
    ${it.mine?`<p><b>My notes:</b> ${esc(it.mine)}</p>`:''}
    ${it.visited?`<div class="stars" role="group" aria-label="Your rating">${[1,2,3,4,5].map(n=>`<button data-rate="${n}" data-id="${esc(id)}" aria-label="${plural(n,'star')}" aria-pressed="${n<=(it.rating||0)}">${n<=(it.rating||0)?'★':'☆'}</button>`).join('')}</div>`:''}
-   <div class="row"><a class="btn" href="${esc(goTo(it))}" target="_blank" rel="noopener">Directions from here</a><a class="btn" href="${esc(mapsLink(it))}" target="_blank" rel="noopener">Open in Google Maps</a>${links.map((l,i)=>`<a class="btn" href="${esc(l)}" target="_blank" rel="noopener">${links.length>1?`Post ${i+1}`:'Original post'}</a>`).join('')}${cal?`<a class="btn" href="${esc(cal)}" target="_blank" rel="noopener">Add end time to Google Calendar</a>`:''}</div>
+   <div class="row">${wayBtn(it,'Directions',`class="pri" data-way="${esc(id)}"`)}${LIVE&&hasLoc(it)?`<button data-onmap="${esc(id)}">Show on map</button>`:''}${links.map((l,i)=>`<a class="btn" href="${esc(l)}" target="_blank" rel="noopener">${links.length>1?`Post ${i+1}`:'Original post'}</a>`).join('')}${cal?`<a class="btn" href="${esc(cal)}" target="_blank" rel="noopener">Add end time to Google Calendar</a>`:''}</div>
    <div class="row"><button data-visit="${esc(id)}">${it.visited?'Mark not visited':'Mark been there'}</button>
      ${db?`<button data-share="${esc(id)}" ${isShared?'disabled':''}>${isShared?'Shared with group':'Share to group'}</button>`:''}</div>
    ${near.length?`<h3 style="margin-top:18px">Saved nearby</h3>${near.map(n=>`<button class="near" data-open="${esc(n.x.id)}"><span class="dot" style="background:${colorFor(n.x.folder)}"></span><span>${esc(n.x.name)}</span><span class="meta">about ${esc(dist(n.k))}</span></button>`).join('')}`:''}
@@ -682,9 +694,11 @@ async function drawLive(pts){
   if(!lmap){
     lmap=L.map('livemap').setView([39.8,-98.6],4);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(lmap);
-    L.control.scale().addTo(lmap);layer=L.layerGroup().addTo(lmap);meLayer=L.layerGroup().addTo(lmap);
+    L.control.scale().addTo(lmap);layer=L.layerGroup().addTo(lmap);routeLayer=L.layerGroup().addTo(lmap);meLayer=L.layerGroup().addTo(lmap);
+    if(me)drawMe();
   }
   lmap.invalidateSize();layer.clearLayers();
+  if(drawRoute()||route)return;
   const add=(p,color,open,z)=>L.marker([p.lat,p.lng],{icon:pinIcon(color),title:p.name,alt:p.name,zIndexOffset:z}).on('click',open).addTo(layer);
   pts.forEach(p=>add(p,colorFor(p.folder),()=>openDetail(p.id),0));
   (near.list||[]).forEach((p,i)=>add(p,'#0b2a33',()=>openPlace(i),500));
@@ -701,13 +715,15 @@ function findMe(){
   });
 }
 function setMe(p){
-  const first=!me;me={lat:p.coords.latitude,lng:p.coords.longitude};
-  if(meLayer){
-    meLayer.clearLayers();
-    L.circle([me.lat,me.lng],{radius:p.coords.accuracy||0,weight:1,color:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(meLayer);
-    L.circleMarker([me.lat,me.lng],{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).bindTooltip('You are here').addTo(meLayer);
-  }
-  if(first&&view==='map')drawMap();
+  const first=!me;me={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy||0};
+  if(meLayer)drawMe();
+  if(route?.line&&view==='map'){followRoute();renderRoute()}
+  if(first&&view==='map'&&!route)drawMap();
+}
+function drawMe(){
+  meLayer.clearLayers();
+  L.circle([me.lat,me.lng],{radius:me.acc,weight:1,color:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(meLayer);
+  L.circleMarker([me.lat,me.lng],{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).bindTooltip('You are here').addTo(meLayer);
 }
 // Follow the person only while the map is on screen
 function watchMe(){
@@ -739,6 +755,7 @@ function toPlace(x){
   return{name:str(x.name)||str(x.display_name).split(',')[0],address:[a.house_number,a.road].filter(Boolean).join(' '),city:str(a.city||a.town||a.village||a.municipality),hours:str(x.extratags?.opening_hours),lat:+x.lat,lng:+x.lon,cat:x.category,type:str(x.type).replace(/_/g,' ')};
 }
 async function searchNear(q){
+  if(route)endRoute();
   near={q,busy:true};fitted='';renderNear();
   if(!me){try{await loadLeaflet();await findMe();say('')}catch(e){
     const c=lmap?.getCenter();
@@ -748,10 +765,12 @@ async function searchNear(q){
   const c=me||lmap.getCenter(),one=q.toLowerCase().replace(/([^s])s$/,'$1'),kind=KINDS[q.toLowerCase()]||KINDS[one];
   // The service returns at most 40 results in no order of distance, so search a small area first and widen it
   const plan=kind?[[`[${kind}]`,.015],[`[${kind}]`,.05],[`[${kind}]`,.2]]:[.05,.2,.8].flatMap(d=>(one===q.toLowerCase()?[q]:[q,one]).map(t=>[t,d]));
+  // "vegan tacos" may match no name at all, so end by trying the last word alone
+  const last=one.split(/\s+/).at(-1);if(!kind&&last!==one&&last.length>3)plan.push([last,.2]);
   try{
     let list=[],works='',size=0;
     for(const[text,d]of plan){
-      if(works&&text!==works||list.length&&d>.2||list.length>=5&&d>size)continue;
+      if(works&&text!==works||list.length&&d>.2||text===last&&last!==one&&list.length||list.length>=5&&d>size)continue;
       // Send the rough area, not the exact position
       const lat=+c.lat.toFixed(2),lng=+c.lng.toFixed(2);
       let found=(await osm({q:text,limit:40,bounded:1,viewbox:[lng-d*1.3,lat+d,lng+d*1.3,lat-d].map(n=>n.toFixed(3)).join()})).map(toPlace).filter(hasLoc);
@@ -761,19 +780,122 @@ async function searchNear(q){
     }
     const seen=[];
     for(const p of list.map(p=>({...p,k:km(c,p)})).sort((a,b)=>a.k-b.k))if(!seen.some(s=>same(s.name,p.name)&&km(s,p)<.05))seen.push(p);
-    near={q,list:seen.slice(0,20),at:Date.now()};
-  }catch{near={q,err:'The search did not work. Try again in a minute, or use Google Maps below.'}}
+    near={q,list:seen.slice(0,20),at:Date.now(),loose:works===last&&last!==one?last:''};
+  }catch{near={q,err:'The search did not work. Try again in a minute.'}}
   renderNear();if(view==='map')drawMap();
 }
 function renderNear(){
-  const g=near.q?`<a class="btn" href="${esc('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(near.q))}" target="_blank" rel="noopener">Search Google Maps instead</a>`:'';
-  draw($('#nearOut'),!near.q?'':`<div class="card">${near.busy?`<p>${spin('Looking near you…')}</p>`:near.err?`<p class="err">${esc(near.err)}</p>`:near.list.length?`<h3 style="margin-bottom:10px">${esc(near.q)} nearby</h3>${near.list.slice(0,near.all?20:5).map((p,i)=>`<div class="place"><div><b>${esc(p.name)}</b><div class="meta">${esc([isFinite(p.k)?dist(p.k)+' away':'',p.address||p.type].filter(Boolean).join(' · '))}</div></div><a class="btn" href="${esc(goTo(p))}" target="_blank" rel="noopener">Directions</a><button class="ghost" data-place="${i}">Save</button></div>`).join('')}${!near.all&&near.list.length>5?`<button class="ghost" data-moreplaces>Show ${near.list.length-5} more</button>`:''}`:`<p>Nothing called “${esc(near.q)}” was found nearby.</p>`}
-    <div class="row tight">${near.busy?'':g}<button class="ghost" data-nonear>Clear search</button></div></div>`);
+  draw($('#nearOut'),!near.q?'':`<div class="card">${near.busy?`<p>${spin('Looking near you…')}</p>`:near.err?`<p class="err">${esc(near.err)}</p>`:near.list.length?`<h3 style="margin-bottom:10px">${esc(near.q)} nearby</h3>${near.loose?`<p class="note">No exact match, so these match “${esc(near.loose)}”.</p>`:''}${near.list.slice(0,near.all?20:5).map((p,i)=>`<div class="place"><div><b>${esc(p.name)}</b><div class="meta">${esc([isFinite(p.k)?dist(p.k)+' away':'',p.address||p.type].filter(Boolean).join(' · '))}</div></div><button data-waynear="${i}">Directions</button><button class="ghost" data-place="${i}">Save</button></div>`).join('')}${!near.all&&near.list.length>5?`<button class="ghost" data-moreplaces>Show ${near.list.length-5} more</button>`:''}`:`<p>Nothing called “${esc(near.q)}” was found nearby. Try fewer words, or move the map and search again.</p>`}
+    <div class="row tight"><button class="ghost" data-nonear>Clear search</button></div></div>`);
 }
+/* ---------- directions on our own map ---------- */
+// Free community server, at most one request a second: https://routing.openstreetmap.de/about.html
+const MODES={car:'Drive',foot:'Walk',bike:'Bike'};
+let route=null,routeLayer=null,mode='car',lastRoute=0,routeAsk=0;
+try{mode=MODES[localStorage.getItem('memonote-mode')]?localStorage.getItem('memonote-mode'):'car'}catch{}
+const mins=s=>{const m=Math.max(1,Math.round(s/60));return m<60?`${m} min`:`${Math.floor(m/60)} hr${m%60?` ${m%60} min`:''}`};
+const near10=m=>MILES?(m<160?`${Math.max(10,Math.round(m*3.281/10)*10)} ft`:`${(m/1609).toFixed(m<16090?1:0)} mi`):(m<1000?`${Math.max(10,Math.round(m/10)*10)} m`:`${(m/1000).toFixed(m<10000?1:0)} km`);
+const ARROWS={left:'M18 21V11H6m5-5L6 11l5 5',right:'M6 21V11h12m-5-5l5 5-5 5',straight:'M12 21V4M6 10l6-6 6 6',uturn:'M18 21V9a5 5 0 0 0-10 0v7m-4-4l4 4 4-4',arrive:'M12 21s6-6 6-11a6 6 0 0 0-12 0c0 5 6 11 6 11zM12 9v2'};
+const arrow=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ARROWS[k]}"/></svg>`;
+function stepText(st,to){
+  const m=st.maneuver||{},t=m.type,mod=str(m.modifier),road=str(st.name)||str(st.ref),on=road?` onto ${road}`:'';
+  const icon=t==='arrive'?'arrive':/uturn/.test(mod)?'uturn':/left/.test(mod)?'left':/right/.test(mod)?'right':'straight';
+  if(t==='depart')return{icon:'straight',text:road?`Start on ${road}`:'Start here'};
+  if(t==='arrive')return{icon,text:`Arrive at ${to}${/left|right/.test(mod)?`, on the ${/left/.test(mod)?'left':'right'}`:''}`};
+  if(/roundabout|rotary/.test(t))return{icon:'right',text:/^exit/.test(t)?`Leave the roundabout${on}`:`At the roundabout, take exit ${m.exit||1}${on}`};
+  if(t==='merge')return{icon,text:`Merge${on}`};
+  if(t==='on ramp')return{icon,text:`Take the ramp${/left|right/.test(mod)?` on the ${/left/.test(mod)?'left':'right'}`:''}${on}`};
+  if(t==='off ramp')return{icon,text:`Take the exit${/left|right/.test(mod)?` on the ${/left/.test(mod)?'left':'right'}`:''}${on}`};
+  if(t==='fork')return{icon,text:`Keep ${/left/.test(mod)?'left':/right/.test(mod)?'right':'straight'}${on}`};
+  if(mod==='uturn')return{icon,text:`Make a U-turn${on}`};
+  if(mod==='straight'||!mod||t==='new name'&&!/left|right/.test(mod))return{icon:'straight',text:road?`Continue on ${road}`:'Continue straight'};
+  return{icon,text:`Turn ${mod.replace('sharp ','sharply ').replace('slight ','slightly ')}${on}`};
+}
+async function findPlace(text){const[x]=await osm({q:text,limit:1});return x?{lat:+x.lat,lng:+x.lon}:null}
+// stops: places to visit in order. fromMe: start where the person is.
+async function openRoute(stops,fromMe,title){
+  const id=++routeAsk;
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  route={title,stops,fromMe,busy:true};go('map');renderRoute();$('main').scrollTop=0;
+  const stopped=()=>id!==routeAsk;
+  try{
+    await loadLeaflet();
+    for(const p of stops)if(!hasLoc(p)){
+      const at=await findPlace(p.address?[p.address,p.city].filter(Boolean).join(', '):placeText(p)).catch(()=>null);if(stopped())return;
+      if(!at){route={...route,busy:false,err:`The position of ${p.name} is not known. Add an address to that save first.`};return renderRoute()}
+      Object.assign(p,at);if(p.id&&item(p.id))saves.put({...item(p.id),...at});
+    }
+    if(fromMe&&!route.from&&!me)try{await findMe();say('')}catch(e){if(stopped())return;route={...route,busy:false,needFrom:true};return renderRoute()}
+    if(stopped())return;
+    await getRoute(id);
+  }catch{if(!stopped()){route={...route,busy:false,err:'Directions could not load. Check your internet connection and try again.'};renderRoute()}}
+}
+async function getRoute(id=++routeAsk){
+  const pts=[...(route.fromMe?[route.from||me]:[]),...route.stops];
+  route={...route,busy:true,err:'',needFrom:false};renderRoute();
+  const wait=lastRoute+1100-Date.now();if(wait>0)await new Promise(ok=>setTimeout(ok,wait));
+  if(id!==routeAsk)return;
+  lastRoute=Date.now();
+  let out={};
+  try{
+    const res=await fetch(`https://routing.openstreetmap.de/routed-${mode}/route/v1/driving/${pts.map(p=>`${(+p.lng).toFixed(5)},${(+p.lat).toFixed(5)}`).join(';')}?overview=full&geometries=geojson&steps=true`);
+    const j=await res.json(),x=j.routes?.[0];
+    if(id!==routeAsk)return;
+    if(j.code!=='Ok'||!x)out.err=`No ${mode==='car'?'driving':mode==='foot'?'walking':'biking'} route was found between these places.`;
+    else{
+      let at=0;const steps=[];
+      x.legs.forEach((leg,l)=>{const to=route.stops[l+(route.fromMe?0:1)]?.name||'your stop';leg.steps.forEach(st=>{steps.push({...stepText(st,to),at,len:st.distance,pos:st.maneuver?.location});at+=st.distance})});
+      const line=x.geometry.coordinates.map(([lng,lat])=>({lat,lng})),cum=[0];
+      for(let i=1;i<line.length;i++)cum[i]=cum[i-1]+km(line[i-1],line[i])*1000;
+      out={dist:x.distance,time:x.duration,steps,line,cum,next:Math.min(1,steps.length-1),fresh:true};
+    }
+  }catch{if(id!==routeAsk)return;out.err='Directions could not load. Try again in a minute.'}
+  route={title:route.title,stops:route.stops,fromMe:route.fromMe,from:route.from,...out};
+  followRoute();renderRoute();if(view==='map')drawMap();
+}
+// Where along the line is the person, and which turn comes next?
+function followRoute(){
+  const R=route;if(!R?.line||!R.fromMe||R.from||!me)return;
+  const kx=111320*Math.cos(me.lat*Math.PI/180),ky=110570;let best=Infinity,along=0;
+  for(let i=1;i<R.line.length;i++){
+    const ax=(R.line[i-1].lng-me.lng)*kx,ay=(R.line[i-1].lat-me.lat)*ky,bx=(R.line[i].lng-me.lng)*kx,by=(R.line[i].lat-me.lat)*ky,dx=bx-ax,dy=by-ay;
+    const t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(ax+t*dx,ay+t*dy);
+    if(d<best){best=d;along=R.cum[i-1]+t*(R.cum[i]-R.cum[i-1])}
+  }
+  along*=R.dist/(R.cum.at(-1)||1);
+  const n=R.steps.findIndex(s=>s.at>along+8);
+  R.along=along;R.next=n<0?R.steps.length-1:n;R.off=best>Math.max(80,(me.acc||0)*1.5);
+  R.there=R.dist-along<30&&!R.off;
+}
+function renderRoute(){
+  const R=route;$('#nearOut').hidden=!!R;$('#v-map').classList.toggle('routing',!!R);
+  if(!R){draw($('#routeTop'),'');draw($('#routeSteps'),'');return}
+  const live=R.fromMe&&!R.from&&R.line,left=live?Math.max(0,R.dist-(R.along||0)):R.dist,st=R.steps?.[R.next];
+  draw($('#routeTop'),`<div class="card" style="margin:12px 0"><div class="dayhead" style="margin:0"><h3>${esc(R.title)}</h3><button class="ghost" data-endroute>Close directions</button></div>
+    ${R.from?`<p class="note">From ${esc(R.from.name)}</p>`:''}
+    <div class="chips" role="group" aria-label="How to travel" style="margin-top:8px">${Object.entries(MODES).map(([k,v])=>`<button class="chip" data-mode="${k}" aria-pressed="${k===mode}">${v}</button>`).join('')}</div>
+    ${R.busy?`<p>${spin('Finding the way…')}</p>`:R.err?`<p class="err">${esc(R.err)}</p><button data-reroute>Try again</button>`
+    :R.needFrom?`<p>Your location is off. Allow it in your browser settings, or type where you are starting.</p><form id="fromForm" style="display:flex;gap:8px"><input id="fromText" aria-label="Starting address" placeholder="Address or place"><button class="pri">Go</button></form>`
+    :`<div aria-live="polite">${R.there?`<p class="now">${arrow('arrive')} You have arrived</p>`:live&&st?`<p class="now">${arrow(st.icon)} In ${esc(near10(Math.max(0,st.at-(R.along||0))))}: ${esc(st.text)}</p>`:''}</div>
+      <p style="margin:6px 0 0"><b>${esc(mins(R.time*(R.dist?left/R.dist:1)))}</b> · ${esc(near10(left))}${live&&R.along>50?' left':''}${mode==='car'?' <span class="meta">without traffic</span>':''}</p>
+      ${R.off?'<div class="alert" style="margin:10px 0 0"><div>You are away from this route.</div><button data-reroute>Find a new way</button></div>':''}`}</div>`);
+  draw($('#routeSteps'),R.steps?`<div class="card"><h3 style="margin-bottom:6px">Steps</h3><ol class="steps">${R.steps.map((x,i)=>`<li class="${live&&i<R.next-1?'done':''}">${arrow(x.icon)}<span>${esc(x.text)}</span><span class="meta">${x.len>1?esc(near10(x.len)):''}</span></li>`).join('')}</ol><p class="note">Routes come from OpenStreetMap and can be wrong. Follow road signs. <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Report a map mistake</a></p></div>`:'');
+}
+function drawRoute(){
+  routeLayer.clearLayers();const R=route;if(!R?.line)return false;
+  const pts=R.line.map(p=>[p.lat,p.lng]);
+  L.polyline(pts,{color:'#fff',weight:10,opacity:.9,interactive:false}).addTo(routeLayer);
+  L.polyline(pts,{color:'#1a73e8',weight:6,interactive:false,...(mode==='foot'?{dashArray:'2 10'}:{})}).addTo(routeLayer);
+  R.stops.forEach((p,i)=>L.marker([p.lat,p.lng],{icon:pinIcon('#ff7a3d'),title:p.name,alt:p.name,zIndexOffset:900}).bindTooltip(`${R.stops.length>1?i+1+'. ':''}${esc(p.name)}`,{permanent:R.stops.length<7,direction:'top',offset:[0,-36]}).addTo(routeLayer));
+  if(R.fresh){R.fresh=false;lmap.fitBounds(pts,{padding:[50,50],maxZoom:17})}
+  return true;
+}
+function endRoute(){routeAsk++;route=null;fitted='';renderRoute();drawMap()}
+
 const placeVals=p=>({...Object.fromEntries(FIELDS.map(f=>[f,''])),name:p.name,address:p.address,city:p.city,hours:p.hours.slice(0,120),lat:String(p.lat),lng:String(p.lng),warn:'24',folder:/restaurant|cafe|fast food|bar|pub|bakery|ice cream/.test(p.type)?'Food':/hotel|hostel|motel|guest house/.test(p.type)?'Stays':'Things to do',paste:''});
 function openPlace(i){
   const p=near.list[i];
-  $('#det').innerHTML=`<h2 id="detName" tabindex="-1">${esc(p.name)}</h2><p class="meta">${esc([p.address,p.city].filter(Boolean).join(', ')||p.type)}</p><p>${esc(isFinite(p.k)?`${dist(p.k)} away in a straight line`:'')}</p>${p.hours?`<p class="meta">Hours: ${esc(p.hours)}</p>`:''}<div class="row"><a class="btn" href="${esc(goTo(p))}" target="_blank" rel="noopener">Directions</a><button class="pri" data-place="${i}">Save</button><button class="ghost" data-close>Close</button></div>`;
+  $('#det').innerHTML=`<h2 id="detName" tabindex="-1">${esc(p.name)}</h2><p class="meta">${esc([p.address,p.city].filter(Boolean).join(', ')||p.type)}</p><p>${esc(isFinite(p.k)?`${dist(p.k)} away in a straight line`:'')}</p>${p.hours?`<p class="meta">Hours: ${esc(p.hours)}</p>`:''}<div class="row"><button class="pri" data-waynear="${i}">Directions</button><button data-place="${i}">Save</button><button class="ghost" data-close>Close</button></div>`;
   $('#detSheet').showModal();
 }
 async function locateLive(b){
@@ -786,7 +908,7 @@ async function locateLive(b){
 function drawMap(){
   $('#livemap').hidden=!LIVE;$('#mapbox').hidden=LIVE;$('#meBtn').hidden=!LIVE;
   $('#nearBtn').hidden=!LIVE;$('#nearGo').hidden=LIVE;
-  if(!LIVE&&!$('#mapNote').textContent)say('Searching opens Google Maps, which shows what is near you and gives directions. The pins below show how far apart your saves are, not streets.');
+  if(!LIVE&&!$('#mapNote').textContent)say('Claude does not allow live maps, so searching here opens Google Maps. The website version has the street map and directions built in. The pins below show how far apart your saves are, not streets.');
   const svg=$('#map'),W=svg.clientWidth,H=svg.clientHeight;if(!W&&!LIVE)return;
   const located=saves.rows.filter(hasLoc),cs=uniq(located.map(i=>i.city)),fs=uniq(located.map(i=>i.folder));
   if(!cs.some(c=>same(c,mapCity)))mapCity='All';if(!fs.some(f=>same(f,mapFolder)))mapFolder='All';
@@ -950,7 +1072,7 @@ function renderPlan(){
     const spots=day.stops.map(s=>item(s.id)).filter(Boolean),route=[stay,...spots].filter(Boolean).slice(0,10);
     const url=route.length>1?`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(placeText(route[0]))}&destination=${encodeURIComponent(placeText(route.at(-1)))}${route.length>2?`&waypoints=${encodeURIComponent(route.slice(1,-1).map(placeText).join('|'))}`:''}`:'';
     let prev=stay;
-    return `<div class="card"><div class="dayhead"><h3>${esc(dayLabel(p,d))}</h3>${url?`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Route in Google Maps</a>`:''}</div>
+    return `<div class="card"><div class="dayhead"><h3>${esc(dayLabel(p,d))}</h3>${route.length>1?(LIVE?`<button data-wayday="${d}">Show route</button>`:`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Route in Google Maps</a>`):''}</div>
     ${day.stops.map((s,i)=>{const it=item(s.id),k=km(prev,it),w=stopWarning(p,d,s);const from=prev;prev=it||prev;
       return `<div class="stop"><input type="time" id="t-${d}-${i}" data-time="${d},${i}" value="${esc(s.time)}" aria-label="Time for ${esc(s.name)}"><div>${it?`<button class="link" data-open="${esc(s.id)}">${esc(it.name)}</button>`:`<b>${esc(s.name)}</b>`}${s.note?`<div class="meta">${esc(s.note)}</div>`:''}${isFinite(k)&&from!==it?`<div class="meta">About ${esc(dist(k))} from ${esc(from.name)}</div>`:''}${w?`<div class="err" style="margin:2px 0">${esc(w)}</div>`:''}</div>
       <div class="acts">${p.days.length>1?`<select id="m-${d}-${i}" data-move="${d},${i}" aria-label="Move ${esc(s.name)} to another day">${p.days.map((_,n)=>`<option value="${n}" ${n===d?'selected':''}>Day ${n+1}</option>`).join('')}</select>`:''}<button class="ghost" data-drop="${d},${i}" aria-label="Remove ${esc(s.name)} from plan">×</button></div></div>`}).join('')||'<p class="meta">Nothing planned for this day.</p>'}
@@ -1013,7 +1135,7 @@ function renderShared(){
     <h3>${esc(s.name)}</h3><div class="meta">${esc([s.city,s.price].filter(Boolean).join(' · '))}${s.city||s.price?' · ':''}added by ${esc(name(s.by))}</div>
     ${s.summary?`<div class="sum">${esc(s.summary)}</div>`:''}
     <div class="vote"><button data-vote="${esc(s.id)}" aria-pressed="${mine}">${mine?'Voted':'Vote'}</button><span><b>${plural(v.length,'vote')}</b>${v.length?` <span class="meta">${esc(v.slice(0,3).map(name).join(', '))}${v.length>3?` and ${v.length-3} more`:''}</span>`:''}</span></div>
-    <div class="row tight"><a class="btn" href="${esc(mapsLink(s))}" target="_blank" rel="noopener">Map</a>${s.by===uid?`<button class="ghost" data-unshare="${esc(s.id)}">Remove</button>`:`<button class="ghost" data-copy="${esc(s.id)}" ${have?'disabled':''}>${have?'In your saves':'Save to mine'}</button>`}</div></div>`}).join(''));
+    <div class="row tight">${LIVE?'':`<a class="btn" href="${esc(mapsLink(s))}" target="_blank" rel="noopener">Map</a>`}${s.by===uid?`<button class="ghost" data-unshare="${esc(s.id)}">Remove</button>`:`<button class="ghost" data-copy="${esc(s.id)}" ${have?'disabled':''}>${have?'In your saves':'Save to mine'}</button>`}</div></div>`}).join(''));
   const need=uniq([...shared.map(s=>s.by),...votes.map(v=>v.id)],x=>x).filter(id=>!(id in names));
   if(need.length&&user?.profiles){
     for(const id of need)names[id]='';
@@ -1033,7 +1155,7 @@ function go(v){
   render();
 }
 function render(){
-  renderAlerts();$('#askai').hidden=!sample;$('#fab').hidden=view==='plan'||(view==='saved'&&!saves.rows.length);
+  renderAlerts();$('#askai').hidden=!sample;$('#fab').hidden=view==='plan'||view==='map'||(view==='saved'&&!saves.rows.length);
   if(view==='saved')renderSaved();
   if(view==='map')drawMap();
   watchMe();$('#shareTip').hidden=!LIVE;
@@ -1063,6 +1185,13 @@ const ACT={
   unshare:d=>unshare(d.unshare),
   copy:d=>{const{by,at,id,...rest}=shared.find(x=>x.id===d.copy);saves.put({...rest,folder:rest.folder||'Unsorted',id:newId(),from:id,createdAt:Date.now()});toast('Added to your saves')},
   recsave:d=>{const x=recs[folder].list[d.recsave];openAdd(null,{...Object.fromEntries(FIELDS.map(f=>[f,''])),name:x.name,city:x.city,folder,summary:x.why,warn:'24',paste:`${x.name}, ${x.city}`});if(sample)extract()},
+  way:d=>{const it=item(d.way);openRoute([{...it}],true,`To ${it.name}`)},
+  waynear:d=>{const p=near.list[d.waynear];openRoute([{...p}],true,`To ${p.name}`)},
+  wayday:d=>{const p=plans.rows.find(p=>p.id===planId),stops=[item(p.stay),...p.days[d.wayday].stops.map(s=>item(s.id))].filter(Boolean).map(x=>({...x}));openRoute(stops,false,dayLabel(p,+d.wayday))},
+  mode:d=>{mode=d.mode;try{localStorage.setItem('memonote-mode',mode)}catch{}if(route&&!route.needFrom&&!route.err)getRoute();else if(route?.err)openRoute(route.stops,route.fromMe,route.title);else renderRoute()},
+  reroute:()=>route.from||!route.line?openRoute(route.stops,route.fromMe,route.title):getRoute(),
+  endroute:endRoute,
+  onmap:d=>{const it=item(d.onmap);$('#detSheet').close();if(route)endRoute();go('map');$('main').scrollTop=0;fitted='';mapCity=mapFolder='All';loadLeaflet().then(()=>setTimeout(()=>lmap?.setView([it.lat,it.lng],16),150)).catch(()=>{})},
   place:d=>{const p=near.list[d.place];$('#detSheet').close();openAdd(null,placeVals(p))},
   moreplaces:()=>{near.all=true;renderNear()},
   nonear:()=>{near={};fitted='';$('#near').value='';renderNear();drawMap()},
@@ -1097,6 +1226,14 @@ const nearLink=()=>$('#nearGo').href='https://www.google.com/maps/search/?api=1&
 nearLink();$('#near').addEventListener('input',nearLink);
 $('#nearForm').addEventListener('submit',e=>{e.preventDefault();const q=$('#near').value.trim();if(!LIVE)$('#nearGo').click();else if(q)searchNear(q);else $('#near').focus()});
 document.addEventListener('visibilitychange',watchMe);
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='fromForm')return;
+  e.preventDefault();const text=$('#fromText').value.trim();if(!text||!route)return;
+  const id=++routeAsk;route.needFrom=false;route.busy=true;renderRoute();
+  const at=await findPlace(text).catch(()=>null);if(id!==routeAsk)return;
+  if(!at){route={...route,busy:false,needFrom:true};renderRoute();toast('That place was not found. Try adding a city.');return}
+  route.from={...at,name:text};getRoute(id);
+});
 $('#situation').addEventListener('input',()=>{const t=plain($('#situation').value),c=cities().find(c=>t.includes(plain(c)));if(c)$('#p-city').value=c});
 $('#planOut').addEventListener('change',e=>{
   const d=e.target.dataset,v=e.target.value;

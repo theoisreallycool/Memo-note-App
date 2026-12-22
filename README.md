@@ -10,7 +10,7 @@ MeMo Note keeps the places you find on social media in one spot, so you can use 
 | Feature | In Claude | Own website |
 | --- | --- | --- |
 | Save, edit, folders, search, ratings, quick trip plan, end-time warnings | Yes | Yes |
-| Directions to a place | Yes, opens Google Maps | Yes, opens Google Maps |
+| Directions, with a route line and turn-by-turn steps | Opens Google Maps | Yes, on the map in the app |
 | Search for places near you | Opens Google Maps | Yes, on the map in the app |
 | Street map that shows where you are | No, Claude blocks location | Yes |
 | Share to MeMo Note from Instagram and other apps | No | Yes: Android after installing it, iPhone with a small shortcut |
@@ -22,10 +22,11 @@ Saves do not move between the two versions.
 
 GitHub Pages hosts it for free. On a free GitHub account the repository must be public, which means anyone can read the code. Your saves are never in the code.
 
-1. Merge the open pull request.
-2. In the repository, open **Settings**, scroll to **Danger Zone**, and change the visibility to public.
-3. Open **Settings > Pages**. Under **Branch**, choose `main` and `/docs`, then press **Save**.
-4. Wait a few minutes. The address appears at the top of that page.
+The website sends the area you search in to OpenStreetMap, and your exact start and end points when you ask for directions.
+
+1. In the repository, open **Settings**, scroll to **Danger Zone**, and change the visibility to public.
+2. Open **Settings > Pages**. Under **Branch**, choose `main` and `/docs`, then press **Save**.
+3. Wait a few minutes. The address appears at the top of that page.
 
 On your phone, open that address and tap **Share to MeMo Note from Instagram and other apps** for the last steps.
 
@@ -35,4 +36,4 @@ The app is `docs/index.html`: styles at the top, then the page, then the script.
 
 The saved-data names that start with `stash-` come from the first prototype. Leave them as they are, or older saves will not load.
 
-Maps and place search come from OpenStreetMap's free servers, which are meant for small projects. Read the [search rules](https://operations.osmfoundation.org/policies/nominatim/) and [map rules](https://operations.osmfoundation.org/policies/tiles/) before many people use the app: at most one search a second for all users together, no search-as-you-type, and the OpenStreetMap credit must stay on the map. A bigger launch needs a paid map service.
+Maps, place search and directions come from OpenStreetMap's free servers, which are meant for small projects. Read the [search rules](https://operations.osmfoundation.org/policies/nominatim/), [map rules](https://operations.osmfoundation.org/policies/tiles/) and [directions rules](https://routing.openstreetmap.de/about.html) before many people use the app: at most one search and one route a second for all users together, no search-as-you-type, and the OpenStreetMap credit must stay on the map. A bigger launch needs a paid map service.
