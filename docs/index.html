@@ -4,176 +4,293 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MeMo Note</title>
-<meta name="claude:search" content="MeMo Note, a travel-saving app: paste a post, link or screenshot of a restaurant, hotel, event or activity and AI fills in the name, address, price and summary. Saves sort into folders, can be searched, show as pins on a map, give directions, warn before events end, turn into an editable day-by-day trip plan, and can be shared with friends for voting. Teal and orange, with a side menu on a computer and a tab bar on a phone.">
+<meta name="claude:search" content="MeMo Note, a travel-saving app: paste a post, link or screenshot of a restaurant, hotel, event or activity and it becomes a colorful paper note on a bright blue board. Drag notes into folders, stamp the places you have been, swipe through a deck to pick where to go, see pins on a map, get directions, get warned before events end, drag stops between the days of a trip plan, and share notes with friends for voting.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
 <style>
+/* The board is one bold blue. Saves are paper notes in their folder's color. */
 :root{color-scheme:light dark;
---bg:light-dark(#f4f7f6,#0b1a1f);--card:light-dark(#fff,#132a31);--ink:light-dark(#0b2a33,#e8f2f1);--mute:light-dark(#536970,#9bb3b6);
---line:light-dark(#d5e0dd,#264853);--teal:#0f4c5c;--teal2:light-dark(#e2efee,#173842);--hot:#ff7a3d;--hot-ink:light-dark(#b8430c,#ff9a69);--warn:light-dark(#b83232,#ff8f8f)}
+--ground:light-dark(#2540e8,#0b0f33);--deep:light-dark(#1a2fc0,#141a4d);--card:light-dark(#fff,#1a2160);--ink:light-dark(#14123a,#f3f4ff);
+--field:light-dark(#eef0ff,#0e1340);--sun:#ffd23f;--hot:#ff5a3c;--night:#14123a;--warn:light-dark(#b3122b,#ff9aa8);
+--spring:cubic-bezier(.2,1.5,.4,1);--dock:calc(100px + env(safe-area-inset-bottom))}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
-h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.15;margin:0;overflow-wrap:anywhere}
-h2{font-size:26px}
+body{background:var(--ground);color:#fff;font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+/* Dotted board with a light that follows the pointer */
+#glow{position:fixed;left:0;top:0;width:640px;height:640px;margin:-320px;border-radius:50%;background:radial-gradient(circle,#ffffff2e,transparent 65%);pointer-events:none;will-change:transform;transform:translate(70vw,20vh)}
+#dots{position:fixed;inset:0;pointer-events:none;background:radial-gradient(#ffffff30 1.5px,transparent 2px) 0 0/26px 26px}
+header,main{position:relative}
+h1,h2,h3{font-family:Unbounded,Figtree,sans-serif;font-weight:700;line-height:1.15;margin:0;overflow-wrap:anywhere;letter-spacing:-.02em}
+h2{font-size:clamp(24px,3.4vw,36px)}h3{font-size:18px}
 p{margin:8px 0}
 [hidden]{display:none!important}
 button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
-button,.btn{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--teal2);font-weight:600}
-.btn{display:grid;place-items:center;text-align:center;text-decoration:none;padding:8px 16px;line-height:1.25}
-button.pri{background:var(--hot);color:#0b2a33}
-button.ghost{background:transparent;border:1px solid var(--line)}
+button,.btn{cursor:pointer;border:0;border-radius:99px;min-height:44px;padding:0 18px;background:color-mix(in srgb,currentColor 13%,transparent);font-weight:600;transition:transform .2s var(--spring),background .2s}
+.btn{display:grid;place-items:center;text-align:center;text-decoration:none;padding:8px 18px;line-height:1.25}
+:is(button,.btn):hover{background:color-mix(in srgb,currentColor 22%,transparent)}
+:is(button,.btn):active{transform:scale(.93)}
+button.pri,button.pri:hover{background:var(--sun);color:var(--night)}
+button.ghost{background:transparent;box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 24%,transparent)}
+button.ghost:hover{background:color-mix(in srgb,currentColor 12%,transparent)}
 button.bad{color:var(--warn)}
 button:disabled{opacity:.55;cursor:default}
-:is(button,input,textarea,select,summary,a,[tabindex]):focus-visible{outline:3px solid var(--hot);outline-offset:2px}
-input,textarea,select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:44px}
+:is(button,input,textarea,select,summary,a,[tabindex]):focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+:is(.card,dialog,.paper) :is(button,input,textarea,select,summary,a,[tabindex]):focus-visible{outline-color:var(--hot)}
+input,textarea,select{width:100%;border:0;background:var(--field);color:var(--ink);border-radius:14px;padding:10px 14px;min-height:46px}
 input,select{height:46px}
+input::placeholder,textarea::placeholder{color:color-mix(in srgb,currentColor 66%,transparent)}
 textarea{resize:vertical;min-height:96px;display:block}
-label,legend{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:var(--mute);padding:0}
+label,legend{display:block;font-size:14px;font-weight:600;margin:12px 0 4px;color:color-mix(in srgb,currentColor 80%,transparent);padding:0}
 a{color:inherit}
 
-header{position:relative;background:var(--teal);color:#fff;padding:max(14px,env(safe-area-inset-top)) 16px 14px}
-.top{display:flex;align-items:center;gap:10px}
-.top svg{width:34px;height:34px;flex:none}
-header h1{font-size:27px;flex:1}
-#status{font-size:13px;opacity:.85;position:absolute;right:16px;top:max(22px,calc(env(safe-area-inset-top) + 8px))}
-#srch{display:flex;gap:8px;margin-top:12px}
-#q{border:0;background:#fff;color:#0b2a33}
-#q::placeholder{color:#536970}
-#askai{background:#ffffff26;color:#fff;white-space:nowrap;flex:none}
-.top,#srch,.wrap{width:100%;max-width:1040px;margin-inline:auto}
-main{flex:1;overflow-y:auto;padding:14px 16px 150px}
+header{z-index:3;padding:max(12px,env(safe-area-inset-top)) 16px 10px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.top{display:flex;align-items:center;gap:10px;flex:1}
+.top svg{width:40px;height:40px;flex:none;transition:transform .4s var(--spring)}
+.top:hover svg{transform:rotate(-14deg) scale(1.12)}
+header h1{font-size:clamp(20px,2.4vw,28px);white-space:nowrap}
+#status{font-size:13px;opacity:.85;text-align:right}
+#srch{display:flex;gap:8px;flex:1 1 100%}
+#q{background:#fff;color:var(--night);border-radius:99px;padding-inline:20px;color-scheme:light}
+#askai{white-space:nowrap;flex:none}
+.wrap{width:100%;max-width:1280px;margin-inline:auto}
+main{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 16px calc(var(--dock) + 30px)}
+.view{animation:enter .4s cubic-bezier(.2,.9,.3,1)}
+@keyframes enter{from{opacity:0;transform:translateY(22px)}}
 
-nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
-nav button{background:none;border-radius:0;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 0;min-height:58px;color:var(--mute)}
-nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
-nav button[aria-current=page]{color:var(--hot-ink)}
-#fab{position:fixed;z-index:4;right:18px;bottom:calc(76px + env(safe-area-inset-bottom));border-radius:99px;min-height:56px;padding:0 22px;font-size:17px;box-shadow:0 6px 18px #0004}
+/* Floating dock */
+nav{position:fixed;z-index:6;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;grid-template-columns:repeat(2,minmax(0,76px)) 72px repeat(2,minmax(0,76px));align-items:center;width:min(392px,calc(100% - 20px));background:var(--night);color:#fff;border-radius:99px;padding:6px 8px;box-shadow:0 14px 34px #0007,inset 0 0 0 1px #ffffff26;transition:transform .35s cubic-bezier(.3,1.2,.4,1)}
+nav button{position:relative;background:none!important;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;min-height:56px;color:#d5daff}
+nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linejoin:round;transition:transform .3s var(--spring)}
+nav button:hover svg{transform:translateY(-4px) scale(1.18)}
+nav button[aria-current=page]{color:var(--night)}
+#blob{position:absolute;left:0;top:6px;height:56px;width:76px;background:var(--sun);border-radius:99px;transition:transform .45s cubic-bezier(.3,1.35,.5,1),width .3s}
+nav #fab{width:64px;height:64px;min-height:0;margin:-22px auto -4px;background:var(--hot)!important;color:var(--night);border-radius:20px 20px 28px 20px;box-shadow:0 8px 20px #0006;transform:rotate(-6deg);justify-self:center}
+nav #fab:hover{transform:rotate(6deg) scale(1.1)}
+nav #fab:hover svg{transform:none}
+nav #fab svg{width:32px;height:32px;stroke-width:3}
+.dragging nav{transform:translate(-50%,140px)}
 
-.chips{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 6px;scrollbar-width:none}
-.chip{flex:none;min-height:40px;border-radius:99px;padding:0 14px;background:var(--card);border:1px solid var(--line);font-weight:500;display:flex;align-items:center;gap:7px}
-.chip[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
-.dot{width:12px;height:12px;border-radius:50%;flex:none;border:1px solid #fff8}
-.alert{background:light-dark(#fff1ea,#3a2117);border:1px solid var(--hot);border-radius:14px;padding:10px 14px;margin:0 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:5px 5px 8px;margin-inline:-5px;scrollbar-width:none}
+.chip{flex:none;min-height:42px;padding:0 16px;display:flex;align-items:center;gap:8px}
+.chip[aria-pressed=true],.chip[aria-pressed=true]:hover{background:#fff;color:var(--night)}
+:is(.card,dialog) .chip[aria-pressed=true]{background:var(--night);color:#fff;box-shadow:0 0 0 2px #ffffff40}
+.dot{width:14px;height:14px;border-radius:4px 4px 7px 4px;flex:none;box-shadow:0 0 0 1.5px var(--night)}
+#folders{position:sticky;top:-6px;z-index:2;background:linear-gradient(var(--ground) 80%,transparent)}
+#folders .chip{transition:transform .25s var(--spring),background .2s}
+.zero{display:none}.dragging .zero{display:flex}
+.dragging #folders .chip:not([data-folder=All]){box-shadow:inset 0 0 0 2px #ffffffa0}
+.over,.over:hover{transform:scale(1.14);background:var(--sun)!important;color:var(--night)!important}
+.alert{background:var(--hot);color:var(--night);border-radius:20px;padding:12px 18px;margin:0 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .alert>div{flex:1 1 180px}
-.alert.urgent{border-color:var(--warn);background:light-dark(#fdecec,#3b1616)}
-.alert b{display:block}
-.alert.calm{background:var(--teal2);border-color:var(--line)}
+.alert.urgent{animation:shake .5s 2}
+@keyframes shake{25%{transform:rotate(-.6deg)}75%{transform:rotate(.6deg)}}
+.alert b{display:block;font-size:17px}
+.alert.calm{background:color-mix(in srgb,currentColor 12%,transparent);color:inherit}
 
-.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+#quick{display:flex;gap:8px;margin:4px 0 12px;background:#fff;border-radius:99px;padding:6px;box-shadow:0 10px 26px #0003}
+#quick input{background:none;color:var(--night);font-size:17px;color-scheme:light}
+#quick button{flex:none}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
 .tools .meta{flex:1 0 auto}
-.tools select{width:auto;flex:0 1 160px;padding-inline:8px;font-size:15px}
-@media(max-width:560px){.tools select{flex:1 1 120px}}
-.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:10px;margin-top:10px}
-.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;text-align:left;align-content:start;font-weight:400}
-.item:hover{border-color:var(--hot)}
+.tools select{width:auto;flex:0 1 170px;padding-inline:12px;font-size:15px;border-radius:99px;height:44px;min-height:0;background:var(--deep);color:#fff}
+#swipeBtn{background:var(--sun);color:var(--night)}
+
+/* Paper notes */
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:26px 22px;margin-top:16px;padding:4px}
+.paper{color:var(--night);--warn:#a30f27;color-scheme:light;background:linear-gradient(160deg,#ffffff55,transparent 45%) var(--paper,#fff)}
+.item{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:200px;padding:26px 18px 16px;border-radius:4px 4px 46px 6px;font-weight:500;box-shadow:0 2px 3px #0003,0 16px 26px -10px #0007;transform:perspective(700px) rotate(var(--r,0deg)) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .35s cubic-bezier(.2,1.2,.4,1),box-shadow .3s;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+.item:hover{background:linear-gradient(160deg,#ffffff70,transparent 50%) var(--paper);--r:0deg!important;box-shadow:0 3px 4px #0003,0 30px 40px -14px #0009;z-index:1}
+.item:active{transform:scale(.97)}
+.item::before{content:"";position:absolute;left:50%;top:-9px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0 12%,transparent 30%),var(--hot);box-shadow:0 5px 5px -1px #0006,inset -3px -3px 5px #0003}
+.item::after{content:"";position:absolute;right:0;bottom:0;width:46px;height:46px;border-radius:46px 0 46px 0;background:linear-gradient(135deg,#ffffffb0,#00000014);box-shadow:-2px -2px 4px #0000001f}
 .item span{display:block}
-.item .ico{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;color:#fff;font:700 20px Outfit,sans-serif}
-.item .nm{font:600 18px/1.2 Outfit,sans-serif;overflow-wrap:anywhere}
-.meta{font-size:14px;color:var(--mute)}
+.item .nm{font:700 18px/1.2 Unbounded,Figtree,sans-serif;letter-spacing:-.02em;overflow-wrap:anywhere;margin-bottom:4px}
+.item .sum{font-size:15px;line-height:1.4;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.item>svg{width:34px;height:34px;margin-bottom:10px;flex:none}
+.glyph{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.item .tags{display:flex;margin-top:auto;padding:12px 38px 0 0}
+.stamp{position:absolute;right:10px;top:34px;transform:rotate(14deg);border:3px solid #a30f27;color:#a30f27;border-radius:10px;padding:3px 9px;font:700 13px/1.25 Unbounded,sans-serif;background:#ffffff5c;text-align:center}
+.stamp.fresh{animation:stamp .5s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes stamp{from{transform:rotate(-25deg) scale(3.4);opacity:0}60%{opacity:1}}
+.lift{position:fixed!important;z-index:60;margin:0;pointer-events:none;box-shadow:0 40px 50px -12px #000a!important;transition:none!important;left:0;top:0;list-style:none}
+.gone{opacity:.25}
+.dragging,.dragging *{cursor:grabbing!important}
+#drops{position:fixed;z-index:7;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:12px;max-width:620px;margin:auto;transform:translateY(160px);visibility:hidden;transition:transform .35s cubic-bezier(.3,1.2,.4,1),visibility .35s}
+.dragnote #drops{transform:none;visibility:visible}
+#drops div{flex:1;height:78px;display:grid;place-items:center;border-radius:24px;background:var(--night);color:#fff;border:3px dashed #ffffff80;font-weight:700;transition:transform .25s var(--spring)}
+.over[data-into="act:bin"]{background:var(--hot)!important}
+
+.meta{font-size:14px;color:color-mix(in srgb,currentColor 80%,transparent)}
 .sum{font-size:15px;margin-top:4px}
-.item .sum{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.item .tags,.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.tag{font-size:13px;background:var(--teal2);border-radius:99px;padding:2px 10px}
-.tag.end{background:var(--hot);color:#0b2a33}
-.empty{text-align:center;padding:28px 12px;grid-column:1/-1}
-.empty svg{width:min(260px,70vw);height:auto}
-.empty p{color:var(--mute);max-width:440px;margin:8px auto 16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
-.list>.card{margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:13px;font-weight:600;background:color-mix(in srgb,currentColor 11%,transparent);border-radius:99px;padding:2px 10px}
+.tag.end{background:var(--night);color:#fff}
+.empty{text-align:center;padding:20px 12px;grid-column:1/-1}
+.empty p{max-width:440px;margin:10px auto 16px;font-size:17px}
+.fan{position:relative;height:210px;width:300px;max-width:100%;margin:10px auto 20px}
+.fan i{position:absolute;left:50%;top:26px;width:132px;height:142px;margin-left:-66px;border-radius:4px 4px 36px 4px;box-shadow:0 14px 22px -8px #0008;display:grid;place-items:center;color:var(--night);transition:transform .5s var(--spring);transform:translateX(calc(var(--n)*46px)) rotate(calc(var(--n)*11deg)) translateY(calc(var(--n)*var(--n)*5px))}
+.fan:hover i{transform:translateX(calc(var(--n)*74px)) rotate(calc(var(--n)*15deg)) translateY(calc(var(--n)*var(--n)*4px - 10px))}
+.fan svg{width:54px;height:54px}
+.card{background:var(--card);color:var(--ink);border-radius:26px;padding:20px;margin-top:14px;box-shadow:0 14px 30px -14px #0007}
+.list>.card{margin:0;border-radius:4px 4px 46px 6px}
+.card.paper{color:var(--night);background:linear-gradient(160deg,#ffffff55,transparent 45%) var(--paper,#fff)}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .row>*{flex:1 1 140px}
 .row.tight>*{flex:0 0 auto}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:0 10px;align-items:end}
-.note{font-size:14px;color:var(--mute);margin:8px 0}
-.err{color:var(--warn);font-size:15px;margin:8px 0}
+.note{font-size:14px;color:color-mix(in srgb,currentColor 82%,transparent);margin:8px 0}
+.err{color:var(--warn);font-size:15px;font-weight:600;margin:8px 0}
 
-dialog{border:0;padding:0;color:inherit;background:var(--bg);width:100%;max-width:640px;max-height:92dvh;margin:auto auto 0;border-radius:20px 20px 0 0;overflow-y:auto}
-dialog::backdrop{background:#0008}
-dialog>div{padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
-.foot{position:sticky;bottom:0;background:var(--bg);padding:10px 0;margin-top:8px}
+dialog{border:0;padding:0;color:var(--ink);background:var(--card);width:100%;max-width:640px;max-height:92dvh;margin:auto auto 0;border-radius:30px 30px 0 0;overflow-y:auto}
+dialog[open]{animation:pop .42s cubic-bezier(.2,1.25,.4,1)}
+@keyframes pop{from{opacity:0;transform:translateY(60px) rotate(-3deg) scale(.88)}}
+dialog::backdrop{background:#070926b8;animation:fade .3s}
+@keyframes fade{from{opacity:0}}
+dialog>div{padding:24px 20px calc(18px + env(safe-area-inset-bottom))}
+#detSheet.paper{color:var(--night);background:linear-gradient(160deg,#ffffff70,transparent 45%) var(--paper)}
+#detSheet.paper .pri,#detSheet.paper .pri:hover{background:var(--night);color:#fff}
+#detName{outline:none}
+.foot{position:sticky;bottom:0;background:var(--card);padding:10px 0;margin-top:8px}
+#detSheet .foot{position:static;background:none}
 #shot{display:flex;gap:10px;align-items:center;margin-top:10px}
-#shot img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+#shot img{width:64px;height:64px;object-fit:cover;border-radius:10px}
 #shot span{flex:1;font-size:14px}
 .stars{display:flex;gap:2px;align-items:center;margin-top:10px}
-.stars button{background:none;padding:0;width:44px;font-size:28px;line-height:1;color:var(--mute)}
-.stars button[aria-pressed=true]{color:var(--hot-ink)}
-.near{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);margin-top:8px;font-weight:500;padding-block:8px}
+.stars button{background:none;padding:0;width:46px;font-size:34px;line-height:1}
+.stars button:hover{transform:scale(1.35) rotate(-12deg)}
+.near{width:100%;display:flex;gap:10px;align-items:center;text-align:left;border-radius:16px;margin-top:8px;padding-block:8px}
 .near>span:nth-child(2){flex:1}
+.near:hover{transform:translateX(6px)}
+details{margin-top:14px;border-radius:18px;padding:0 14px;box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 18%,transparent)}
+summary{cursor:pointer;font-weight:600;padding:11px 0;min-height:44px}
+details[open]{padding-bottom:14px}
 
-#livemap{height:min(56vh,520px);border-radius:18px;margin-top:10px;isolation:isolate;border:1px solid var(--line);color:#0b2a33}
-#livemap a{color:#0f4c5c}
-/* While following a route, leave the screen to the route and the map */
-.routing>:is(h2,#nearForm,#mapNote,.chips,#pins){display:none}
-#routeTop .now{font:600 20px/1.25 Outfit,sans-serif;margin:10px 0 2px}
-.steps{list-style:none;margin:0;padding:0}
-.steps li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:11px 0;border-top:1px solid var(--line);align-items:center}
-.steps li:first-child{border:0}
-.steps svg,.now svg{width:26px;height:26px;fill:none;stroke:var(--hot-ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-6px}
-.steps li.done{opacity:.5}
+/* Swipe deck */
+#deckSheet h2{font-size:26px}
+#deckSheet{background:none;overflow:visible;color:#fff;max-width:400px;margin:auto;max-height:none}
+#deckSheet[open]{animation:none}
+#deckSheet::backdrop{background:#0b0f33f2}
+#deck{position:relative;height:min(430px,56dvh);margin:20px 6px 24px}
+.swipe{position:absolute;inset:0;border-radius:6px 6px 70px 6px;padding:30px 24px;display:flex;flex-direction:column;align-items:flex-start;box-shadow:0 26px 50px -16px #000;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .4s cubic-bezier(.2,1.2,.4,1);overflow:hidden}
+.swipe.held{transition:none;cursor:grabbing}
+.swipe>svg{width:70px;height:70px;margin-bottom:18px}
+.swipe h3{font-size:clamp(24px,7vw,32px);margin-bottom:8px}
+.swipe .tags{margin-top:auto}
+.swipe .say{position:absolute;top:26px;right:20px;border:4px solid;border-radius:14px;padding:4px 14px;font:700 20px Unbounded,sans-serif;opacity:0;transform:rotate(9deg)}
+#deckSheet .row button{min-height:56px}
+
+/* Map */
+#v-map{display:grid;gap:12px}
+#livemap,#mapbox{height:min(58dvh,560px);border-radius:28px;isolation:isolate;overflow:hidden;box-shadow:0 18px 36px -16px #0009}
+#livemap{color:var(--night);background:#c9d6ff}
+#livemap a{color:#1a2fc0}
+#livemap .leaflet-bar{border:0;border-radius:14px;overflow:hidden;box-shadow:0 6px 14px #0005}
+#livemap .leaflet-bar a{width:42px;height:42px;line-height:42px;color:var(--night)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #livemap .leaflet-tile-pane{filter:invert(1) hue-rotate(190deg) brightness(.92) contrast(.88)}}
+:root[data-theme=dark] #livemap .leaflet-tile-pane{filter:invert(1) hue-rotate(190deg) brightness(.92) contrast(.88)}
+.leaflet-tooltip{font:600 14px Figtree,sans-serif;border:0;border-radius:10px;color:var(--night)}
 .pin{background:none;border:0}
-.pin svg{display:block;filter:drop-shadow(0 2px 2px #0006)}
-#nearForm{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-#nearForm input{flex:1 1 180px;width:auto}
+.pin svg{display:block;filter:drop-shadow(0 4px 3px #0006);animation:drop .55s cubic-bezier(.3,1.5,.5,1) backwards;transform-origin:50% 100%;transition:transform .3s var(--spring)}
+.pin:hover svg,.pin.hop svg{transform:scale(1.45)}
+@keyframes drop{from{transform:translateY(-70px);opacity:0}}
+.me{animation:pulse 1.8s infinite}
+@keyframes pulse{50%{stroke-width:9;stroke-opacity:.6}}
+#mapbox{background:#1a2fc0}
+#map{display:block;width:100%;height:100%}
+#map a{cursor:pointer}
+#map text{font-family:Figtree,system-ui,sans-serif}
+#nearForm{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+#nearForm input{flex:1 1 180px;width:auto;background:#fff;color:var(--night);border-radius:99px;padding-inline:20px;color-scheme:light}
 #nearForm>:is(button,a){flex:0 0 auto}
-.place{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+#nearOut .card,#routeTop .card,#routeSteps .card{margin-top:0}
+.side>:not(:last-child){margin-bottom:10px}
+.side>:empty{margin:0}
+.place{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-top:2px solid color-mix(in srgb,currentColor 12%,transparent)}
 .place>div{flex:1 1 100%}
-@media(min-width:700px){.place>div{flex:1 1 200px}}
 #help h3{margin-top:18px}
 #help ol{padding-left:22px}
-.place b{overflow-wrap:anywhere}
-details{margin-top:14px;border:1px solid var(--line);border-radius:14px;padding:0 12px}
-summary{cursor:pointer;font-weight:600;padding:11px 0;min-height:44px}
-details[open]{padding-bottom:12px}
-#mapbox{background:var(--teal);border-radius:18px;margin-top:10px;overflow:hidden}
-#map{display:block;width:100%;height:min(56vh,520px)}
-#map a{cursor:pointer}
-#map text{font-family:Inter,system-ui,sans-serif}
-#pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:0 10px;margin-top:6px}
-#pins>.note{grid-column:1/-1}
+/* While following a route, leave the screen to the route and the map */
+.routing :is(h2,#nearForm,#mapNote,.chips:not(.modes),#pins){display:none}
+.now{font:700 19px/1.3 Unbounded,sans-serif;letter-spacing:-.02em;margin:12px 0 2px}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;padding:11px 0;border-top:2px solid color-mix(in srgb,currentColor 12%,transparent);align-items:center}
+.steps li:first-child{border:0}
+.steps svg,.now svg{width:26px;height:26px;fill:none;stroke:var(--hot);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;vertical-align:-6px}
+.steps li.done{opacity:.5}
 
-.stop{display:grid;grid-template-columns:118px minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+/* Trip days look like tickets */
+.stop{display:grid;grid-template-columns:28px 104px minmax(0,1fr) auto;gap:4px 12px;padding:12px 0;border-top:2px solid color-mix(in srgb,currentColor 12%,transparent);align-items:start;background:inherit}
+.stop.lift{background:var(--card);color:var(--ink);border-radius:18px;padding:12px;border:0}
+.dragging{user-select:none;-webkit-user-select:none}
+.grip{user-select:none;-webkit-user-select:none;width:28px;height:46px;display:grid;place-items:center;cursor:grab;touch-action:none;opacity:.6}
+.grip:hover{opacity:1}
+.grip svg{width:18px;height:24px;fill:currentColor}
 .stop input{padding:8px;text-align:center}
 .stop input::-webkit-calendar-picker-indicator{display:none}
-.stop .link{background:none;padding:0;min-height:28px;text-align:left;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.stop .link{background:none;padding:0;min-height:28px;text-align:left;border-radius:4px;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px;text-decoration-color:color-mix(in srgb,currentColor 30%,transparent)}
 .stop .acts{display:flex;gap:6px}
 .stop .acts select{width:auto;max-width:96px;font-size:14px;padding:6px}
 .stop .acts button{padding:0;width:44px}
 .dayhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
-.dayhead h3{font-size:20px;flex:1}
-@media(max-width:560px){.stop{grid-template-columns:112px minmax(0,1fr)}.stop .acts{grid-column:2}}
+.dayhead h3{flex:1;font-size:20px}
+.ticket{padding-top:0;overflow:hidden;transition:transform .25s var(--spring),box-shadow .2s}
+.ticket>.dayhead{position:relative;background:var(--sun);color:var(--night);margin:0 -20px;padding:16px 24px}
+.ticket>.dayhead::before,.ticket>.dayhead::after{content:"";position:absolute;bottom:-11px;width:22px;height:22px;border-radius:50%;background:var(--ground);z-index:1}
+.ticket>.dayhead::before{left:-11px}.ticket>.dayhead::after{right:-11px}
+.ticket>.stop:nth-child(2){border-top:0;padding-top:18px}
+.ticket.over{background:var(--card)!important;color:var(--ink)!important;transform:scale(1.015);box-shadow:0 0 0 5px var(--hot)}
+@media(max-width:560px){.stop{grid-template-columns:24px 96px minmax(0,1fr);column-gap:8px}.stop .acts{grid-column:3}}
 
-.vote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
-.vote button[aria-pressed=true]{background:var(--hot);color:#0b2a33}
-.vote .end{margin-left:auto}
-.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px;margin-right:6px}
+.vote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.vote button[aria-pressed=true]{background:var(--night);color:#fff;animation:vote .45s var(--spring)}
+@keyframes vote{from{transform:scale(.6) rotate(-14deg)}}
+.spin{display:inline-block;width:16px;height:16px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s .8s linear infinite;vertical-align:-3px;margin-right:6px}
 @keyframes s{to{transform:rotate(1turn)}}
-#toast{position:fixed;z-index:20;left:16px;right:16px;margin:auto;width:fit-content;bottom:calc(144px + env(safe-area-inset-bottom));background:#0b2a33;color:#fff;border:1px solid #ffffff30;border-radius:14px;padding:6px 8px 6px 16px;display:flex;gap:12px;align-items:center;min-height:48px;box-shadow:0 8px 24px #0005}
-#toast button{background:none;color:#ff9a69;padding:0 10px}
+#toast{position:fixed;z-index:20;left:16px;right:16px;margin:auto;width:fit-content;bottom:calc(var(--dock) + 8px);background:#fff;color:var(--night);--warn:#a30f27;border-radius:99px;padding:6px 10px 6px 22px;display:flex;gap:10px;align-items:center;min-height:52px;font-weight:600;box-shadow:0 14px 34px #0007;animation:enter .35s var(--spring)}
+#toast button{background:var(--sun);color:var(--night);padding:0 16px;flex:none}
+#toast span{padding-right:12px}
 
-@media(min-width:900px){
-  body{display:grid;grid-template:auto minmax(0,1fr)/200px minmax(0,1fr)}
-  header{grid-column:1/-1;padding-inline:24px}
-  header{display:flex;gap:24px;align-items:center}
-  .top{width:176px;margin:0;flex:none}.top h1{flex:none}
-  #srch{margin:0;flex:1;max-width:680px}
-  #status{position:static;margin-left:auto}
-  nav{position:static;display:flex;flex-direction:column;gap:4px;border:0;border-right:1px solid var(--line);padding:16px 12px}
-  nav button{flex-direction:row;justify-content:flex-start;gap:12px;font-size:16px;padding:0 14px;min-height:48px;border-radius:12px}
-  nav button[aria-current=page]{background:var(--teal2)}
-  main{padding:20px 28px 110px}
-  #fab{bottom:28px;right:32px}
-  #toast{bottom:28px}
-  dialog{margin:auto;border-radius:20px}
+@media(max-width:600px){
+  .list{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px}
+  #sharedList{grid-template-columns:minmax(0,1fr)}
+  .item{padding:22px 13px 14px;min-height:176px;border-bottom-right-radius:36px}
+  .item::after{width:36px;height:36px;border-radius:36px 0 36px 0}
+  .item .nm{font-size:16px}
+  .item .tags{padding-right:24px}
+  .stamp{top:24px;right:6px}
+  .tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:4px 16px}
+  .tools>*{flex:none!important}
+  #count{display:none}
+  .top{flex:1 1 auto}
+  #status{order:0;max-width:38%}
+  #srch{order:1}
+  body:not([data-view=saved]) #srch{display:none}
+  .alert{flex-wrap:nowrap;padding:10px 14px}
+  .alert>div{flex:1}
+  .alert button{padding-inline:14px}
 }
-@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+@media(min-width:900px){
+  header{padding:16px 28px 12px;flex-wrap:nowrap}
+  .top{flex:none}
+  #srch{flex:1;max-width:560px;margin-inline:auto}
+  main{padding-inline:28px}
+  #drops{bottom:20px}
+  dialog{margin:auto;border-radius:30px}
+  #detSheet{border-radius:6px 6px 80px 6px}
+  #v-map{grid-template:auto 1fr/minmax(0,390px) minmax(0,1fr);grid-template-areas:"a m" "b m";gap:0 22px}
+  .side.a{grid-area:a}.side.b{grid-area:b;padding-top:10px}
+  #livemap,#mapbox{grid-area:m;position:sticky;top:0;height:calc(100dvh - 190px)}
+  .days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,500px),1fr));gap:0 18px;align-items:start}
+}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}#glow{display:none}}
 </style>
 </head>
 <body>
+<div id="dots"></div><div id="glow"></div>
 <header>
   <div class="top">
-    <svg viewBox="0 0 34 34" aria-hidden="true"><path d="M5 3h18l6 6v22H5z" fill="#fff"/><path d="M23 3v6h6z" fill="#9bb3b6"/><path d="M17 27s-6.5-6-6.5-10.500a6.5 6.5 0 0 1 13 0C23.5 21 17 27 17 27z" fill="#ff7a3d"/><circle cx="17" cy="16.5" r="2.3" fill="#fff"/></svg>
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 4h32v20L24 36H4z" fill="#ffd23f"/><path d="M36 24L24 36V24z" fill="#e0a800"/><path d="M18 29s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z" fill="#ff5a3c"/><circle cx="18" cy="17" r="2.6" fill="#14123a"/></svg>
     <h1>MeMo Note</h1>
   </div>
   <form id="srch" role="search">
@@ -183,22 +300,17 @@ details[open]{padding-bottom:12px}
   <div id="status" role="status">Connecting…</div>
 </header>
 
-<nav aria-label="Main">
-  <button data-v="saved"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg>Saved</button>
-  <button data-v="map"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</button>
-  <button data-v="plan"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
-  <button data-v="shared"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c3 0 5 2 5 5"/></svg>Shared</button>
-</nav>
-
 <main>
 <div class="wrap">
   <div id="alerts"></div>
 
   <section class="view" id="v-saved">
+    <form id="quick"><input id="quickText" aria-label="Paste a link or type a place" placeholder="Paste a link or type a place" autocomplete="off"><button class="pri">Stick it</button></form>
     <div id="aiNote"></div>
     <div class="chips" id="folders" role="group" aria-label="Folders"></div>
     <div id="tools" class="tools" hidden>
       <span id="count" class="meta" role="status"></span>
+      <button id="swipeBtn" type="button">Where should I go?</button>
       <button id="renameBtn" class="ghost" type="button" hidden>Rename folder</button>
       <select id="show" aria-label="Show"><option value="all">All saves</option><option value="todo">Not visited yet</option><option value="done">Been there</option></select>
       <select id="sort" aria-label="Sort"><option value="new">Newest first</option><option value="ending">Ending soonest</option><option value="city">By city</option><option value="name">A to Z</option></select>
@@ -209,7 +321,8 @@ details[open]{padding-bottom:12px}
   </section>
 
   <section class="view" id="v-map" hidden>
-    <h2>Map of your saves</h2>
+    <div class="side a">
+    <h2>Your map</h2>
     <form id="nearForm" role="search">
       <input id="near" type="search" placeholder="Taco Bell, coffee, museum…" aria-label="Find places near you" autocomplete="off">
       <button id="nearBtn" class="pri" type="submit">Search near me</button>
@@ -220,15 +333,18 @@ details[open]{padding-bottom:12px}
     <div class="chips" id="mapCities" role="group" aria-label="City"></div>
     <div class="chips" id="mapFolders" role="group" aria-label="Folder"></div>
     <div id="routeTop"></div>
+    </div>
     <div id="livemap" hidden></div>
+    <div id="mapbox"><svg id="map" role="group" aria-label="Pins of saved places"></svg></div>
+    <div class="side b">
     <div id="routeSteps"></div>
     <div id="nearOut"></div>
-    <div id="mapbox"><svg id="map" role="group" aria-label="Pins of saved places"></svg></div>
     <div id="pins"></div>
+    </div>
   </section>
 
   <section class="view" id="v-plan" hidden>
-    <h2>Turn saves into a plan</h2>
+    <h2>Turn notes into a trip</h2>
     <div class="chips" id="planTabs" role="group" aria-label="Your plans" style="margin-top:10px"></div>
     <form id="planForm" class="card">
       <div class="grid2">
@@ -246,14 +362,21 @@ details[open]{padding-bottom:12px}
   </section>
 
   <section class="view" id="v-shared" hidden>
-    <h2>Shared with friends</h2>
+    <h2>Pick with friends</h2>
     <p class="meta">Friends you share this app with can add spots here and vote. Your other saves, notes and ratings stay private.</p>
     <div class="list" id="sharedList"></div>
   </section>
 </div>
 </main>
 
-<button id="fab" class="pri">+ Save a spot</button>
+<nav aria-label="Main"><span id="blob"></span>
+  <button data-v="saved"><svg viewBox="0 0 24 24"><path d="M4 4h16v10l-6 6H4z"/><path d="M20 14h-6v6"/></svg>Notes</button>
+  <button data-v="map"><svg viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Map</button>
+  <button id="fab" aria-label="Save a spot" title="Save a spot"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-v="plan"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
+  <button data-v="shared"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c3 0 5 2 5 5"/></svg>Friends</button>
+</nav>
+<div id="drops" aria-hidden="true"><div data-into="act:been">Been there</div><div data-into="act:bin">Delete</div></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <dialog id="addSheet" aria-labelledby="addTitle"><div>
@@ -292,6 +415,14 @@ details[open]{padding-bottom:12px}
 
 <dialog id="detSheet" aria-labelledby="detName"><div id="det"></div></dialog>
 
+<dialog id="deckSheet" aria-labelledby="deckTitle"><div>
+  <h2 id="deckTitle">Where should I go?</h2>
+  <p class="meta">Swipe right to go, left to skip. Arrow keys work too.</p>
+  <div id="deck"></div>
+  <div class="row"><button data-swipe="-1">Skip</button><button class="pri" data-swipe="1">Let's go</button></div>
+  <div class="row"><button class="ghost" data-close>Close</button></div>
+</div></dialog>
+
 <dialog id="helpSheet" aria-labelledby="helpTitle"><div id="help"></div></dialog>
 
 <dialog id="exSheet" aria-labelledby="exTitle"><div>
@@ -328,9 +459,13 @@ const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 const draw=(el,html)=>{if(el._html!==html){el.innerHTML=html;el._html=html}};
 const spin=t=>`<span class="spin"></span>${t}`;
 
-const FOLDERS={Food:'#c8501b','Stays':'#0f7f81','Events':'#6a4c93','Things to do':'#2f6fb0'};
-const EXTRA=['#b23a48','#3f7d3a','#8a6414','#3d5a80','#a0447a'];
+// Folder colors are paper colors, always with dark ink on them
+const FOLDERS={Food:'#ffd23f','Stays':'#7ce0ff','Events':'#ff9ccd','Things to do':'#b9f25a'};
+const EXTRA=['#ffb067','#cbb8ff','#86efcb','#ffc9b8','#e8ecff'];
 const colorFor=f=>{if(FOLDERS[f])return FOLDERS[f];let h=0;for(const c of String(f))h=(h*31+c.charCodeAt(0))|0;return EXTRA[Math.abs(h)%EXTRA.length]};
+const GLYPHS={Food:'M7 3v7a3 3 0 0 0 6 0V3M10 3v18M18 3c-2 1-3 4-3 8h3m0-8v18',Stays:'M3 19V6m0 9h18v4m0-4v-2a4 4 0 0 0-4-4h-6v6M7 12a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3',Events:'M3 8a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v2a2 2 0 0 0 0 4v2a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-2a2 2 0 0 0 0-4zM14 7v2m0 2v2m0 2v2','Things to do':'M12 3l2.7 5.7 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.5l6.300-.8z'};
+const glyph=f=>`<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPHS[f]||'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 8v4m-2-2h4'}"/></svg>`;
+const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- saving: device first, then the account ---------- */
 // Each list keeps unsent changes on the device, and clears them only once the account has them.
@@ -486,19 +621,31 @@ function score(it,words){
   for(const w of words){if(name.startsWith(w))n+=4;else if(name.includes(w))n+=3;else if(rest.includes(w))n+=1;else return 0}
   return n;
 }
+let stamped='';
 function card(it){
-  const e=endInfo(it);
-  return `<button class="item" data-open="${esc(it.id)}">
-    <span class="ico" style="background:${colorFor(it.folder)}" aria-hidden="true">${esc([...str(it.name)][0]?.toUpperCase()||'?')}</span>
-    <span><span class="nm">${esc(it.name)}</span>
+  const e=endInfo(it);let h=0;for(const c of it.id)h=(h*33+c.charCodeAt(0))|0;
+  return `<button class="item paper" data-open="${esc(it.id)}" data-drag="note" style="--paper:${colorFor(it.folder)};--r:${(Math.abs(h)%50-25)/10}deg">${glyph(it.folder)}
+    <span class="nm">${esc(it.name)}</span>
     <span class="meta">${esc([it.address,it.city].filter(Boolean).join(', '))}</span>
     ${it.summary?`<span class="sum">${esc(it.summary)}</span>`:''}
-    <span class="tags"><span class="tag">${esc(it.folder)}</span>${it.price?`<span class="tag">${esc(it.price)}</span>`:''}${e?`<span class="tag ${e.past?'':'end'}">${esc(e.label)}</span>`:''}${it.visited?`<span class="tag">Been there${it.rating?` ${'★'.repeat(it.rating)}`:''}</span>`:''}</span></span></button>`;
+    <span class="tags">${it.price?`<span class="tag">${esc(it.price)}</span>`:''}${e?`<span class="tag ${e.past?'':'end'}">${esc(e.label)}</span>`:''}${folder==='All'?`<span class="tag">${esc(it.folder)}</span>`:''}</span>
+    ${it.visited?`<span class="stamp ${stamped===it.id?'fresh':''}">Been there${it.rating?`<br>${'★'.repeat(it.rating)}`:''}</span>`:''}</button>`;
+}
+// Notes glide to their new spots, and new ones drop onto the board
+function glide(el,change){
+  if(CALM||!el.animate)return change();
+  const at=new Map([...el.querySelectorAll('.item')].map(n=>[n.dataset.open,n.getBoundingClientRect()]));
+  change();
+  [...el.querySelectorAll('.item')].slice(0,60).forEach((n,i)=>{
+    const a=at.get(n.dataset.open),b=n.getBoundingClientRect();
+    if(!a)n.animate([{opacity:0,transform:`translateY(-90px) rotate(${i%2?14:-14}deg) scale(1.15)`},{opacity:1}],{duration:480,delay:Math.min(i,14)*35,easing:'cubic-bezier(.2,1.3,.4,1)',fill:'backwards'});
+    else if(Math.abs(a.left-b.left)+Math.abs(a.top-b.top)>2)n.animate([{translate:`${a.left-b.left}px ${a.top-b.top}px`},{translate:'0 0'}],{duration:420,easing:'cubic-bezier(.2,1.1,.3,1)'});
+  });
 }
 function renderSaved(){
   const all=saves.rows,q=$('#q').value.trim(),show=$('#show').value,sort=$('#sort').value;
-  if(folder!=='All'&&!folders().some(f=>same(f,folder)))folder='All';
-  draw($('#folders'),all.length?['All',...folders()].map(f=>`<button class="chip" data-folder="${esc(f)}" aria-pressed="${same(f,folder)}">${f==='All'?'':`<span class="dot" style="background:${colorFor(f)}"></span>`}${esc(f)} ${f==='All'?all.length:all.filter(i=>same(i.folder,f)).length}</button>`).join(''):'');
+  if(folder!=='All'&&!allFolders().some(f=>same(f,folder)))folder='All';
+  draw($('#folders'),all.length?['All',...folders(),...allFolders().filter(f=>!folders().some(x=>same(x,f)))].map(f=>`<button class="chip ${f==='All'||same(f,folder)||all.some(i=>same(i.folder,f))?'':'zero'}" ${f==='All'?'':`data-into="folder:${esc(f)}"`} data-folder="${esc(f)}" aria-pressed="${same(f,folder)}">${f==='All'?'':`<span class="dot" style="background:${colorFor(f)}"></span>`}${esc(f)} ${f==='All'?all.length:all.filter(i=>same(i.folder,f)).length}</button>`).join(''):'');
   let list;
   if(aiHits)list=aiHits.ids.map(item).filter(Boolean);
   else{
@@ -510,19 +657,20 @@ function renderSaved(){
     if(q){const w=plain(q).split(/\s+/);const s=new Map(list.map(i=>[i,score(i,w)]));list=list.filter(i=>s.get(i));if(sort==='new')list.sort((a,b)=>s.get(b)-s.get(a))}
   }
   $('#tools').hidden=!all.length||!!aiHits;$('#folders').hidden=!!aiHits;
-  $('#renameBtn').hidden=folder==='All';
+  $('#renameBtn').hidden=folder==='All'||!all.some(i=>same(i.folder,folder));$('#swipeBtn').hidden=!all.some(i=>!i.visited);
   $('#count').textContent=list.length===all.length?plural(all.length,'save'):`${list.length} of ${all.length}`;
-  draw($('#list'),!all.length?(syncing?'<p class="meta">Loading your saves…</p>':`<div class="empty">
-      <svg viewBox="0 0 260 170" aria-hidden="true"><rect x="20" y="30" width="120" height="120" rx="16" fill="#0f4c5c"/><rect x="34" y="46" width="92" height="56" rx="8" fill="#e2efee"/><circle cx="80" cy="74" r="14" fill="#ff7a3d"/><rect x="34" y="112" width="70" height="10" rx="5" fill="#e2efee"/><rect x="34" y="128" width="46" height="8" rx="4" fill="#9bb3b6"/><path d="M190 40c-22 0-38 16-38 37 0 28 38 63 38 63s38-35 38-63c0-21-16-37-38-37z" fill="#ff7a3d"/><circle cx="190" cy="77" r="13" fill="#fff"/></svg>
-      <h2>Nothing saved yet</h2><p>Saw a restaurant on TikTok or a hotel on Instagram? Save it here so you can find it when you travel.</p>
+  const html=!all.length?(syncing?'<p class="meta">Loading your saves…</p>':`<div class="empty">
+      <div class="fan" aria-hidden="true">${Object.keys(FOLDERS).map((f,i)=>`<i style="--n:${i-1.5};background:${colorFor(f)}">${glyph(f)}</i>`).join('')}</div>
+      <h2>Your board is empty</h2><p>Saw a restaurant on TikTok or a hotel on Instagram? Save it here so you can find it when you travel.</p>
       <div class="row tight" style="justify-content:center"><button class="pri" data-add>Save your first spot</button>${LIVE||sample?`<button class="ghost" id="tryEx">${LIVE?'Add examples near me':'Add examples from my city'}</button>`:''}</div></div>`)
     :list.length?list.map(card).join('')
-    :`<div class="empty"><h3>No saves match${q?` “${esc(q)}”`:' this filter'}</h3><p>${sample&&q&&!aiHits?'AI search can look by meaning, such as “date night” or “rainy day”.':'Try fewer words or another folder.'}</p><div class="row tight" style="justify-content:center">${sample&&q&&!aiHits?'<button class="pri" data-aisearch>Try AI search</button>':''}<button class="ghost" data-clear>Clear filters</button></div></div>`);
+    :`<div class="empty"><h3>No saves match${q?` “${esc(q)}”`:' this filter'}</h3><p>${sample&&q&&!aiHits?'AI search can look by meaning, such as “date night” or “rainy day”.':'Try fewer words or another folder.'}</p><div class="row tight" style="justify-content:center">${sample&&q&&!aiHits?'<button class="pri" data-aisearch>Try AI search</button>':''}<button class="ghost" data-clear>Clear filters</button></div></div>`;
+  if($('#list')._html!==html)glide($('#list'),()=>draw($('#list'),html));
   const ex=all.filter(isExample).length,old=all.some(isOldExample);
   draw($('#aiNote'),aiHits?`<div class="alert calm"><div>AI matches for “${esc(aiHits.q)}”</div><button data-clear>Back to all saves</button></div>`
     :ex?`<div class="alert calm"><div>${plural(ex,'save')} here ${ex===1?'is an example':'are examples'}. ${old?'They are from Chicago.':'Check details before you go.'}</div>${old&&(LIVE||sample)?`<button class="pri" id="swapEx">${LIVE?'Use places near me':'Use my city'}</button>`:''}<button data-rmex>Remove examples</button></div>`:'');
   const r=recs[folder];
-  draw($('#recBox'),sample&&folder!=='All'&&!aiHits&&!q?`<div class="card"><h3>More like your ${esc(folder)} folder</h3>${r?.list?r.list.map((x,i)=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${esc(x.name)}</b> <span class="meta">${esc(x.city)}</span><div class="sum">${esc(x.why)}</div><button class="ghost" style="margin-top:6px" data-recsave="${i}">Save this</button></div>`).join('')+'<p class="note">AI suggestions from memory. Check that a place is still open before you go.</p>':'<p class="meta">Ask AI for new places based on what you saved here.</p>'}${r?.err?`<p class="err">${esc(r.err)}</p>`:''}<button class="ghost" id="recBtn" ${r?.busy?'disabled':''}>${r?.busy?spin('Thinking…'):r?.list?'Suggest others':'Suggest places'}</button></div>`:'');
+  draw($('#recBox'),sample&&folder!=='All'&&!aiHits&&!q?`<div class="card"><h3>More like your ${esc(folder)} folder</h3>${r?.list?r.list.map((x,i)=>`<div style="padding:10px 0;border-bottom:2px solid color-mix(in srgb,currentColor 12%,transparent)"><b>${esc(x.name)}</b> <span class="meta">${esc(x.city)}</span><div class="sum">${esc(x.why)}</div><button class="ghost" style="margin-top:6px" data-recsave="${i}">Save this</button></div>`).join('')+'<p class="note">AI suggestions from memory. Check that a place is still open before you go.</p>':'<p class="meta">Ask AI for new places based on what you saved here.</p>'}${r?.err?`<p class="err">${esc(r.err)}</p>`:''}<button class="ghost" id="recBtn" ${r?.busy?'disabled':''}>${r?.busy?spin('Thinking…'):r?.list?'Suggest others':'Suggest places'}</button></div>`:'');
 }
 async function aiSearch(){
   const q=$('#q').value.trim();
@@ -550,6 +698,7 @@ Return ONLY JSON {"recs":[{"name":string,"city":string,"why":string (one sentenc
 }
 
 /* ---------- one save ---------- */
+const paper=f=>{const d=$('#detSheet');d.classList.toggle('paper',!!f);if(f)d.style.setProperty('--paper',colorFor(f))};
 function openDetail(id){
   const it=item(id);if(!it)return;
   const e=endInfo(it),isShared=shared.some(s=>s.id===id);
@@ -557,7 +706,8 @@ function openDetail(id){
   const near=saves.rows.filter(x=>x.id!==id).map(x=>({x,k:km(it,x)})).filter(n=>n.k<25).sort((a,b)=>a.k-b.k).slice(0,3);
   const stamp=d=>isoTime(d).replace(/[-:]/g,'')+'00';
   const cal=e&&!e.past?`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(it.name+' ends')}&dates=${stamp(new Date(+e.end-36e5))}/${stamp(e.end)}&location=${encodeURIComponent(placeText(it))}`:'';
-  $('#det').innerHTML=`<h2 id="detName" tabindex="-1">${esc(it.name)}</h2>
+  paper(it.folder);
+  $('#det').innerHTML=`${glyph(it.folder).replace('class="glyph"','class="glyph" width="46" height="46"')}<h2 id="detName" tabindex="-1">${esc(it.name)}</h2>
    <p class="meta">${esc([it.address,it.city].filter(Boolean).join(', '))}</p>
    <div class="tags"><span class="tag">${esc(it.folder)}</span>${it.price?`<span class="tag">${esc(it.price)}</span>`:''}${it.hours?`<span class="tag">${esc(it.hours)}</span>`:''}${e?`<span class="tag ${e.past?'':'end'}">${esc(e.label)}${e.past?'':', '+esc(clock(e.end))}</span>`:''}${it.visited?'<span class="tag">Been there</span>':''}</div>
    ${it.summary?`<p>${esc(it.summary)}</p>`:''}
@@ -668,13 +818,16 @@ function submitSave(ev){
   const match=(list,v)=>list.find(x=>same(x,v))||v;
   const v={name:val('name'),folder:match(allFolders(),val('folder'))||'Unsorted',address:val('address'),city:match(cities(),val('city')),price:val('price'),hours:val('hours'),endsAt:val('ends'),warn:val('warn')===''?24:+val('warn'),link:val('link'),summary:val('summary'),mine:val('mine'),notes:$('#paste').value.trim(),lat:num(val('lat')),lng:num(val('lng'))};
   if(!old&&!['name','address','city','price','hours','endsAt','link','summary','mine','notes'].some(f=>v[f])){$('#extractMsg').innerHTML='<p class="err">Paste or type anything first, even just a link.</p>';$('#paste').focus();return}
+  before=JSON.stringify(formVals());draft=null;$('#addSheet').close();
+  keep(v,old);
+}
+function keep(v,old){
   if(!v.link)v.link=(/https:\/\/\S+/.exec(v.notes)||[])[0]||'';
   const named=!!v.name;if(!named)v.name=autoName(v);
   // A corrected address or city makes the old position wrong
   if(old&&(old.address||'')+(old.city||'')!==v.address+v.city&&old.lat===v.lat&&old.lng===v.lng)v.lat=v.lng=null;
   const key=s=>plain(s).replace(/[^\p{L}\p{N}]/gu,'');
   const dup=!old&&saves.rows.find(i=>v.link&&[i.link,...(i.links||[])].includes(v.link)||named&&key(i.name)&&key(i.name)===key(v.name)&&(!v.city||!i.city||key(i.city)===key(v.city)));
-  before=JSON.stringify(formVals());draft=null;$('#addSheet').close();
   if(dup){
     const add={};for(const f of['address','city','price','hours','endsAt','summary','mine','notes','link'])if(!dup[f]&&v[f])add[f]=v[f];
     if(!hasLoc(dup)&&hasLoc(v)){add.lat=v.lat;add.lng=v.lng}
@@ -682,7 +835,7 @@ function submitSave(ev){
     toast(`Already saved, so this was added to ${dup.name}`,'View',()=>openDetail(dup.id));
     return;
   }
-  const r=saves.put({...(old||{createdAt:Date.now()}),...v,id:old?.id||val('id')||newId()});
+  const r=saves.put({...(old||{createdAt:Date.now()}),...v,id:old?.id||newId()});
   const mineShared=shared.find(s=>s.id===r.id&&s.by===uid);
   if(mineShared)share(r.id,true);
   if(old)openDetail(r.id);else{go('saved');toast(`Saved to ${v.folder}`,'View',()=>openDetail(r.id))}
@@ -693,8 +846,8 @@ const mapWatch=new ResizeObserver(()=>{if(view==='map')drawMap()});
 mapWatch.observe($('#map'));
 // On its own website the app can use location and street maps. Inside Claude, and opened as a file, it cannot.
 const LIVE=!window.claude&&/^https?:$/.test(location.protocol);
-let me=null,near={},lmap=null,layer=null,meLayer=null,fitted='',watching=null;
-const pinIcon=color=>L.divIcon({className:'pin',iconSize:[30,38],iconAnchor:[15,37],html:`<svg width="30" height="38" viewBox="0 0 30 38"><path d="M15 37C6 26 2 21 2 14a13 13 0 0 1 26 0c0 7-4 12-13 23z" fill="${color}" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>`});
+let marks={},me=null,near={},lmap=null,layer=null,meLayer=null,fitted='',watching=null;
+const pinIcon=color=>L.divIcon({className:'pin',iconSize:[30,38],iconAnchor:[15,37],html:`<svg width="30" height="38" viewBox="0 0 30 38"><path d="M15 37C6 26 2 21 2 14a13 13 0 0 1 26 0c0 7-4 12-13 23z" fill="${color}" stroke="#14123a" stroke-width="2.5"/><circle cx="15" cy="14" r="5" fill="#14123a"/></svg>`});
 let leafletJob=null;
 const loadLeaflet=()=>leafletJob??=new Promise((ok,no)=>{
   const css=document.createElement('link'),js=document.createElement('script');
@@ -707,14 +860,15 @@ async function drawLive(pts){
   if(!lmap){
     lmap=L.map('livemap').setView([39.8,-98.6],4);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'}).addTo(lmap);
-    L.control.scale().addTo(lmap);layer=L.layerGroup().addTo(lmap);routeLayer=L.layerGroup().addTo(lmap);meLayer=L.layerGroup().addTo(lmap);
+    L.control.scale({position:'topright'}).addTo(lmap);layer=L.layerGroup().addTo(lmap);routeLayer=L.layerGroup().addTo(lmap);meLayer=L.layerGroup().addTo(lmap);
     if(me)drawMe();
   }
   lmap.invalidateSize();layer.clearLayers();
   if(drawRoute()||route)return;
   const add=(p,color,open,z)=>L.marker([p.lat,p.lng],{icon:pinIcon(color),title:p.name,alt:p.name,zIndexOffset:z}).on('click',open).addTo(layer);
-  pts.forEach(p=>add(p,colorFor(p.folder),()=>openDetail(p.id),0));
-  (near.list||[]).forEach((p,i)=>add(p,'#0b2a33',()=>openPlace(i),500));
+  marks={};
+  pts.forEach(p=>marks['open:'+p.id]=add(p,colorFor(p.folder),()=>openDetail(p.id),0));
+  (near.list||[]).forEach((p,i)=>marks['near:'+i]=add(p,'#ff5a3c',()=>openPlace(i),500));
   const key=near.list?.length?'near'+near.at:`${mapCity}|${mapFolder}|${pts.length}`;
   if(key===fitted)return;fitted=key;
   const show=near.list?.length?[...near.list.slice(0,8),...(me?[me]:[])]:pts;
@@ -736,7 +890,7 @@ function setMe(p){
 function drawMe(){
   meLayer.clearLayers();
   L.circle([me.lat,me.lng],{radius:me.acc,weight:1,color:'#1a73e8',fillOpacity:.12,interactive:false}).addTo(meLayer);
-  L.circleMarker([me.lat,me.lng],{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).bindTooltip('You are here').addTo(meLayer);
+  L.circleMarker([me.lat,me.lng],{radius:8,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1,className:'me'}).bindTooltip('You are here').addTo(meLayer);
 }
 // Follow the person only while the map is on screen
 function watchMe(){
@@ -798,7 +952,7 @@ async function searchNear(q){
   renderNear();if(view==='map')drawMap();
 }
 function renderNear(){
-  draw($('#nearOut'),!near.q?'':`<div class="card">${near.busy?`<p>${spin('Looking near you…')}</p>`:near.err?`<p class="err">${esc(near.err)}</p>`:near.list.length?`<h3 style="margin-bottom:10px">${esc(near.q)} nearby</h3>${near.loose?`<p class="note">No exact match, so these match “${esc(near.loose)}”.</p>`:''}${near.list.slice(0,near.all?20:5).map((p,i)=>`<div class="place"><div><b>${esc(p.name)}</b><div class="meta">${esc([isFinite(p.k)?dist(p.k)+' away':'',p.address||p.type].filter(Boolean).join(' · '))}</div></div><button data-waynear="${i}">Directions</button><button class="ghost" data-place="${i}">Save</button></div>`).join('')}${!near.all&&near.list.length>5?`<button class="ghost" data-moreplaces>Show ${near.list.length-5} more</button>`:''}`:`<p>Nothing called “${esc(near.q)}” was found nearby. Try fewer words, or move the map and search again.</p>`}
+  draw($('#nearOut'),!near.q?'':`<div class="card">${near.busy?`<p>${spin('Looking near you…')}</p>`:near.err?`<p class="err">${esc(near.err)}</p>`:near.list.length?`<h3 style="margin-bottom:10px">${esc(near.q)} nearby</h3>${near.loose?`<p class="note">No exact match, so these match “${esc(near.loose)}”.</p>`:''}${near.list.slice(0,near.all?20:5).map((p,i)=>`<div class="place" data-mark="near:${i}"><div><b>${esc(p.name)}</b><div class="meta">${esc([isFinite(p.k)?dist(p.k)+' away':'',p.address||p.type].filter(Boolean).join(' · '))}</div></div><button data-waynear="${i}">Directions</button><button class="ghost" data-place="${i}">Save</button></div>`).join('')}${!near.all&&near.list.length>5?`<button class="ghost" data-moreplaces>Show ${near.list.length-5} more</button>`:''}`:`<p>Nothing called “${esc(near.q)}” was found nearby. Try fewer words, or move the map and search again.</p>`}
     <div class="row tight"><button class="ghost" data-nonear>Clear search</button></div></div>`);
 }
 /* ---------- directions on our own map ---------- */
@@ -884,9 +1038,9 @@ function renderRoute(){
   const R=route;$('#nearOut').hidden=!!R;$('#v-map').classList.toggle('routing',!!R);
   if(!R){draw($('#routeTop'),'');draw($('#routeSteps'),'');return}
   const live=R.fromMe&&!R.from&&R.line,left=live?Math.max(0,R.dist-(R.along||0)):R.dist,st=R.steps?.[R.next];
-  draw($('#routeTop'),`<div class="card" style="margin:12px 0"><div class="dayhead" style="margin:0"><h3>${esc(R.title)}</h3><button class="ghost" data-endroute>Close directions</button></div>
+  draw($('#routeTop'),`<div class="card"><div class="dayhead" style="margin:0"><h3>${esc(R.title)}</h3><button class="ghost" data-endroute>Close directions</button></div>
     ${R.from?`<p class="note">From ${esc(R.from.name)}</p>`:''}
-    <div class="chips" role="group" aria-label="How to travel" style="margin-top:8px">${Object.entries(MODES).map(([k,v])=>`<button class="chip" data-mode="${k}" aria-pressed="${k===mode}">${v}</button>`).join('')}</div>
+    <div class="chips modes" role="group" aria-label="How to travel" style="margin-top:8px">${Object.entries(MODES).map(([k,v])=>`<button class="chip" data-mode="${k}" aria-pressed="${k===mode}">${v}</button>`).join('')}</div>
     ${R.busy?`<p>${spin('Finding the way…')}</p>`:R.err?`<p class="err">${esc(R.err)}</p><button data-reroute>Try again</button>`
     :R.needFrom?`<p>Your location is off. Allow it in your browser settings, or type where you are starting.</p><form id="fromForm" style="display:flex;gap:8px"><input id="fromText" aria-label="Starting address" placeholder="Address or place"><button class="pri">Go</button></form>`
     :`<div aria-live="polite">${R.there?`<p class="now">${arrow('arrive')} You have arrived</p>`:live&&st?`<p class="now">${arrow(st.icon)} In ${esc(near10(Math.max(0,st.at-(R.along||0))))}: ${esc(st.text)}</p>`:''}</div>
@@ -897,9 +1051,9 @@ function renderRoute(){
 function drawRoute(){
   routeLayer.clearLayers();const R=route;if(!R?.line)return false;
   const pts=R.line.map(p=>[p.lat,p.lng]);
-  L.polyline(pts,{color:'#fff',weight:10,opacity:.9,interactive:false}).addTo(routeLayer);
-  L.polyline(pts,{color:'#1a73e8',weight:6,interactive:false,...(mode==='foot'?{dashArray:'2 10'}:{})}).addTo(routeLayer);
-  R.stops.forEach((p,i)=>L.marker([p.lat,p.lng],{icon:pinIcon('#ff7a3d'),title:p.name,alt:p.name,zIndexOffset:900}).bindTooltip(`${R.stops.length>1?i+1+'. ':''}${esc(p.name)}`,{permanent:R.stops.length<7,direction:'top',offset:[0,-36]}).addTo(routeLayer));
+  L.polyline(pts,{color:'#14123a',weight:12,opacity:1,interactive:false}).addTo(routeLayer);
+  L.polyline(pts,{color:'#ff5a3c',weight:7,interactive:false,...(mode==='foot'?{dashArray:'2 10'}:{})}).addTo(routeLayer);
+  R.stops.forEach((p,i)=>L.marker([p.lat,p.lng],{icon:pinIcon('#ff5a3c'),title:p.name,alt:p.name,zIndexOffset:900}).bindTooltip(`${R.stops.length>1?i+1+'. ':''}${esc(p.name)}`,{permanent:R.stops.length<7,direction:'top',offset:[0,-36]}).addTo(routeLayer));
   if(R.fresh){R.fresh=false;lmap.fitBounds(pts,{padding:[50,50],maxZoom:17})}
   return true;
 }
@@ -907,7 +1061,7 @@ function endRoute(){routeAsk++;route=null;fitted='';renderRoute();drawMap()}
 
 const placeVals=p=>({...Object.fromEntries(FIELDS.map(f=>[f,''])),name:p.name,address:p.address,city:p.city,hours:p.hours.slice(0,120),lat:String(p.lat),lng:String(p.lng),warn:'24',folder:/restaurant|cafe|fast food|bar|pub|bakery|ice cream/.test(p.type)?'Food':/hotel|hostel|motel|guest house/.test(p.type)?'Stays':'Things to do',paste:''});
 function openPlace(i){
-  const p=near.list[i];
+  const p=near.list[i];paper(placeVals(p).folder);
   $('#det').innerHTML=`<h2 id="detName" tabindex="-1">${esc(p.name)}</h2><p class="meta">${esc([p.address,p.city].filter(Boolean).join(', ')||p.type)}</p><p>${esc(isFinite(p.k)?`${dist(p.k)} away in a straight line`:'')}</p>${p.hours?`<p class="meta">Hours: ${esc(p.hours)}</p>`:''}<div class="row"><button class="pri" data-waynear="${i}">Directions</button><button data-place="${i}">Save</button><button class="ghost" data-close>Close</button></div>`;
   $('#detSheet').showModal();
 }
@@ -930,7 +1084,7 @@ function drawMap(){
   const pts=located.filter(i=>(mapCity==='All'||same(i.city,mapCity))&&(mapFolder==='All'||same(i.folder,mapFolder)));
   const lost=saves.rows.filter(i=>!hasLoc(i));
   const byMe=me?[...pts].sort((a,b)=>km(me,a)-km(me,b)):pts;
-  draw($('#pins'),byMe.map(p=>`<button class="near" data-open="${esc(p.id)}"><span class="dot" style="background:${colorFor(p.folder)}"></span><span>${esc(p.name)}</span><span class="meta">${esc(me?`${dist(km(me,p))} away`:p.city||p.folder)}</span></button>`).join('')
+  draw($('#pins'),byMe.map(p=>`<button class="near" data-mark="open:${esc(p.id)}" data-open="${esc(p.id)}"><span class="dot" style="background:${colorFor(p.folder)}"></span><span>${esc(p.name)}</span><span class="meta">${esc(me?`${dist(km(me,p))} away`:p.city||p.folder)}</span></button>`).join('')
     +(lost.length?`<div class="note">${lost.length===1?`${esc(lost[0].name)} has`:`${lost.length} saves have`} no position yet. ${sample||LIVE?`<br><button id="locBtn" style="margin-top:8px">Find positions${LIVE?'':' with AI'}</button>`:'Paste a full Google Maps link when you edit a save to add one.'}</div>`:''));
   if(LIVE){drawLive(pts);return}
   svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
@@ -955,11 +1109,12 @@ function drawMap(){
     const spot=spots.find(s=>!used.some(u=>s.l<u.r&&s.r>u.l&&s.t<u.b&&s.b>u.t))||spots[0]||{end:x>W/2,ty:y-16,t:0,b:0,l:0,r:0};
     used.push(spot);const{end,ty}=spot,tx=end?x-18:x+18;
     const go=many?(oneCity?`data-city="${esc(p.city)}"`:`data-group="${esc(all.map(q=>q.id).join(','))}"`):`data-open="${esc(p.id)}"`;
-    return `<a ${go} tabindex="0" role="button" aria-label="${esc(many?`${name}, ${all.length} saves`:name)}"><circle cx="${x}" cy="${y-14}" r="22" fill="transparent"/><ellipse cx="${x}" cy="${y+1}" rx="7" ry="3" fill="#0006"/><path d="M${x} ${y}c-9-10-13-15-13-21a13 13 0 0 1 26 0c0 6-4 11-13 21z" fill="${many?'#0b2a33':colorFor(p.folder)}" stroke="#fff" stroke-width="2"/>${many?`<text x="${x}" y="${y-16}" fill="#fff" font-size="14" font-weight="600" text-anchor="middle">${all.length}</text>`:`<circle cx="${x}" cy="${y-21}" r="4.5" fill="#fff"/>`}<text x="${tx}" y="${ty}" text-anchor="${end?'end':'start'}" fill="#fff" font-size="14" font-weight="600" paint-order="stroke" stroke="#0f4c5c" stroke-width="4">${esc(label)}</text></a>`}).join('');
+    return `<a ${go} tabindex="0" role="button" aria-label="${esc(many?`${name}, ${all.length} saves`:name)}"><circle cx="${x}" cy="${y-14}" r="22" fill="transparent"/><ellipse cx="${x}" cy="${y+1}" rx="7" ry="3" fill="#0006"/><path d="M${x} ${y}c-9-10-13-15-13-21a13 13 0 0 1 26 0c0 6-4 11-13 21z" fill="${many?'#14123a':colorFor(p.folder)}" stroke="${many?'#fff':'#14123a'}" stroke-width="2"/>${many?`<text x="${x}" y="${y-16}" fill="#fff" font-size="14" font-weight="600" text-anchor="middle">${all.length}</text>`:`<circle cx="${x}" cy="${y-21}" r="4.5" fill="#14123a"/>`}<text x="${tx}" y="${ty}" text-anchor="${end?'end':'start'}" fill="#fff" font-size="14" font-weight="600" paint-order="stroke" stroke="#1a2fc0" stroke-width="4">${esc(label)}</text></a>`}).join('');
   const unit=MILES?1.609:1,room=90/scale/unit,pow=10**Math.floor(Math.log10(room)),step=[5,2,1].find(n=>n*pow<=room)*pow,bar=step*unit*scale;
   svg.innerHTML=`${grid}${pins}<path d="M16 ${H-22}v6h${bar}v-6" fill="none" stroke="#fff" stroke-width="2"/><text x="16" y="${H-28}" fill="#fff" font-size="13">${+step.toPrecision(1)} ${MILES?'mi':'km'}</text><path d="M${W-24} 34V14m-6 7l6-7 6 7" fill="none" stroke="#fff" stroke-width="2"/><text x="${W-24}" y="50" fill="#fff" font-size="13" text-anchor="middle">N</text>`;
 }
 function openGroup(ids){
+  paper('');
   $('#det').innerHTML=`<h2 id="detName" tabindex="-1">${ids.length} places close together</h2>${ids.map(item).filter(Boolean).map(p=>`<button class="near" data-open="${esc(p.id)}"><span class="dot" style="background:${colorFor(p.folder)}"></span><span>${esc(p.name)}</span><span class="meta">${esc(p.folder)}</span></button>`).join('')}<div class="row"><button class="ghost" data-close>Close</button></div>`;
   $('#detSheet').showModal();
 }
@@ -1081,15 +1236,15 @@ function renderPlan(){
     ${parts.length?`<p><b>About ${esc(parts.join(' + '))}</b> from your saved prices${stay&&money(stay.price)?`, with ${plural(Math.max(1,p.days.length-1),'night')} at the full room price`:''}.${over?` That is over your budget of ${p.budget.toLocaleString()}.`:p.budget&&only?' That is within your budget.':''}${missing?` <span class="meta">${plural(missing,'place')} without a price.</span>`:''}</p>`:''}
     ${p.tips?.length?`<ul style="padding-left:20px;margin:8px 0">${p.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
     <div class="row tight"><button data-copyplan>Copy plan to send</button><button class="ghost bad" data-delplan="${esc(p.id)}">Delete plan</button></div></div>
-  ${p.days.map((day,d)=>{
+  <div class="days">${p.days.map((day,d)=>{
     const spots=day.stops.map(s=>item(s.id)).filter(Boolean),route=[stay,...spots].filter(Boolean).slice(0,10);
     const url=route.length>1?`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(placeText(route[0]))}&destination=${encodeURIComponent(placeText(route.at(-1)))}${route.length>2?`&waypoints=${encodeURIComponent(route.slice(1,-1).map(placeText).join('|'))}`:''}`:'';
     let prev=stay;
-    return `<div class="card"><div class="dayhead"><h3>${esc(dayLabel(p,d))}</h3>${route.length>1?(LIVE?`<button data-wayday="${d}">Show route</button>`:`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Route in Google Maps</a>`):''}</div>
+    return `<div class="card ticket" data-into="day:${d}"><div class="dayhead"><h3>${esc(dayLabel(p,d))}</h3>${route.length>1?(LIVE?`<button data-wayday="${d}">Show route</button>`:`<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Route in Google Maps</a>`):''}</div>
     ${day.stops.map((s,i)=>{const it=item(s.id),k=km(prev,it),w=stopWarning(p,d,s);const from=prev;prev=it||prev;
-      return `<div class="stop"><input type="time" id="t-${d}-${i}" data-time="${d},${i}" value="${esc(s.time)}" aria-label="Time for ${esc(s.name)}"><div>${it?`<button class="link" data-open="${esc(s.id)}">${esc(it.name)}</button>`:`<b>${esc(s.name)}</b>`}${s.note?`<div class="meta">${esc(s.note)}</div>`:''}${isFinite(k)&&from!==it?`<div class="meta">About ${esc(dist(k))} from ${esc(from.name)}</div>`:''}${w?`<div class="err" style="margin:2px 0">${esc(w)}</div>`:''}</div>
+      return `<div class="stop"><span class="grip" ${p.days.length>1?`data-drag="stop" data-at="${d},${i}" title="Drag to another day"`:''} aria-hidden="true">${p.days.length>1?'<svg viewBox="0 0 18 24"><circle cx="5" cy="5" r="2"/><circle cx="13" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="13" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="13" cy="19" r="2"/></svg>':''}</span><input type="time" id="t-${d}-${i}" data-time="${d},${i}" value="${esc(s.time)}" aria-label="Time for ${esc(s.name)}"><div>${it?`<button class="link" data-open="${esc(s.id)}">${esc(it.name)}</button>`:`<b>${esc(s.name)}</b>`}${s.note?`<div class="meta">${esc(s.note)}</div>`:''}${isFinite(k)&&from!==it?`<div class="meta">About ${esc(dist(k))} from ${esc(from.name)}</div>`:''}${w?`<div class="err" style="margin:2px 0">${esc(w)}</div>`:''}</div>
       <div class="acts">${p.days.length>1?`<select id="m-${d}-${i}" data-move="${d},${i}" aria-label="Move ${esc(s.name)} to another day">${p.days.map((_,n)=>`<option value="${n}" ${n===d?'selected':''}>Day ${n+1}</option>`).join('')}</select>`:''}<button class="ghost" data-drop="${d},${i}" aria-label="Remove ${esc(s.name)} from plan">×</button></div></div>`}).join('')||'<p class="meta">Nothing planned for this day.</p>'}
-    ${spare.length?`<select id="a-${d}" data-addstop="${d}" aria-label="Add a save to ${esc(dayLabel(p,d))}" style="margin-top:8px"><option value="">Add one of your ${plural(spare.length,'other save')}…</option>${spare.map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</select>`:''}</div>`}).join('')}`);
+    ${spare.length?`<select id="a-${d}" data-addstop="${d}" aria-label="Add a save to ${esc(dayLabel(p,d))}" style="margin-top:8px"><option value="">Add one of your ${plural(spare.length,'other save')}…</option>${spare.map(i=>`<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</select>`:''}</div>`}).join('')}</div>`);
 }
 function editPlan(change){
   const p=plans.rows.find(p=>p.id===planId);if(!p)return;
@@ -1141,10 +1296,10 @@ async function unshare(id){
 function renderShared(){
   const el=$('#sharedList');
   if(!db){draw(el,syncing?'<p class="meta">Loading the group list…</p>':'<div class="empty"><h3>Sharing works inside Claude</h3><p>Open MeMo Note from its claude.ai link while signed in to share spots and vote with friends.</p></div>');return}
-  if(!shared.length){draw(el,'<div class="empty"><svg viewBox="0 0 260 150" aria-hidden="true"><circle cx="90" cy="60" r="26" fill="#0f7f81"/><rect x="50" y="92" width="80" height="44" rx="22" fill="#0f7f81"/><circle cx="170" cy="66" r="22" fill="#ff7a3d"/><rect x="136" y="94" width="68" height="40" rx="20" fill="#ff7a3d"/></svg><h2>Plan it together</h2><p>Open any save and choose “Share to group”. Friends can add their own picks and vote, and the favorites move to the top.</p></div>');return}
+  if(!shared.length){draw(el,'<div class="empty"><div class="fan" aria-hidden="true"><i style="--n:-1;background:#7ce0ff"></i><i style="--n:0;background:#ff9ccd"></i><i style="--n:1;background:#ffd23f"></i></div><h2>Plan it together</h2><p>Open any save and choose “Share to group”. Friends can add their own picks and vote, and the favorites move to the top.</p></div>');return}
   const who=id=>votes.filter(v=>Array.isArray(v.items)&&v.items.includes(id)).map(v=>v.id),name=id=>id===uid?'you':names[id]||'a friend';
   const list=[...shared].sort((a,b)=>who(b.id).length-who(a.id).length||(b.at||0)-(a.at||0));
-  draw(el,list.map(s=>{const v=who(s.id),mine=v.includes(uid),have=item(s.id)||saves.rows.some(i=>i.from===s.id);return `<div class="card">
+  draw(el,list.map(s=>{const v=who(s.id),mine=v.includes(uid),have=item(s.id)||saves.rows.some(i=>i.from===s.id);return `<div class="card paper" style="--paper:${colorFor(s.folder)}">
     <h3>${esc(s.name)}</h3><div class="meta">${esc([s.city,s.price].filter(Boolean).join(' · '))}${s.city||s.price?' · ':''}added by ${esc(name(s.by))}</div>
     ${s.summary?`<div class="sum">${esc(s.summary)}</div>`:''}
     <div class="vote"><button data-vote="${esc(s.id)}" aria-pressed="${mine}">${mine?'Voted':'Vote'}</button><span><b>${plural(v.length,'vote')}</b>${v.length?` <span class="meta">${esc(v.slice(0,3).map(name).join(', '))}${v.length>3?` and ${v.length-3} more`:''}</span>`:''}</span></div>
@@ -1157,6 +1312,8 @@ function renderShared(){
 }
 
 /* ---------- moving around ---------- */
+const moveBlob=()=>{const b=$(`nav [data-v=${view}]`),o=$('#blob');o.style.width=b.offsetWidth+'px';o.style.transform=`translateX(${b.offsetLeft}px)`};
+addEventListener('resize',moveBlob);
 const VIEWS=['saved','map','plan','shared'];
 function go(v){
   if(!VIEWS.includes(v))v='saved';
@@ -1164,11 +1321,12 @@ function go(v){
   view=v;
   for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;
   for(const b of document.querySelectorAll('nav button'))b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');
+  moveBlob();document.body.dataset.view=v;
   if(location.hash.slice(1)!==v)try{location.hash=v}catch{}
   render();
 }
 function render(){
-  renderAlerts();$('#askai').hidden=!sample;$('#fab').hidden=view==='plan'||view==='map'||(view==='saved'&&!saves.rows.length);
+  renderAlerts();$('#askai').hidden=!sample;
   if(view==='saved')renderSaved();
   if(view==='map')drawMap();
   watchMe();$('#shareTip').hidden=!LIVE;
@@ -1176,6 +1334,106 @@ function render(){
   if(view==='shared')renderShared();
 }
 function clearFilters(){aiHits=null;folder='All';$('#q').value='';$('#show').value='all';renderSaved()}
+
+/* ---------- dragging notes and stops ---------- */
+// A mouse drags after a small move, a finger after holding a note for a moment (so scrolling still works).
+// Everything a drag does can also be done with buttons: Edit, Been there, Delete, and the day menu.
+let drag=null,noClick=false;
+function dropNote(id,to){
+  const it=item(id);if(!it)return;
+  const[kind,v]=[to.slice(0,to.indexOf(':')),to.slice(to.indexOf(':')+1)];
+  if(kind==='folder'&&!same(it.folder,v)){saves.put({...it,folder:v});toast(`Moved to ${v}`,'Undo',()=>saves.put({...item(id),folder:it.folder}))}
+  if(v==='been'&&!it.visited){stamped=id;saves.put({...it,visited:true});toast('Stamped! How was it?','Rate it',()=>openDetail(id))}
+  if(v==='bin')remove(id);
+}
+function lift(e){
+  const d=drag,r=d.from.getBoundingClientRect();
+  d.on=true;d.dx=d.x-r.left;d.dy=d.y-r.top;d.tilt=0;d.lastX=d.x;
+  d.copy=d.from.cloneNode(true);d.copy.classList.add('lift');d.copy.removeAttribute('id');
+  d.copy.style.transformOrigin=`${d.dx}px ${d.dy}px`;d.copy.style.width=r.width+'px';d.copy.style.height=r.height+'px';
+  d.from.classList.add('gone');document.body.append(d.copy);
+  document.body.classList.add('dragging');if(d.kind==='note')document.body.classList.add('dragnote');
+  navigator.vibrate?.(12);tickDrag();
+}
+function tickDrag(){
+  const d=drag;if(!d?.on)return;
+  d.tilt+=(Math.max(-22,Math.min(22,(d.x-d.lastX)*1.6))-d.tilt)*.18;d.lastX+=(d.x-d.lastX)*.35;
+  d.copy.style.transform=`translate(${d.x-d.dx}px,${d.y-d.dy}px) rotate(${d.tilt}deg) scale(${d.kind!=='note'?1:d.touch?.68:.86})`;
+  const m=$('main'),b=m.getBoundingClientRect();
+  if(d.y<b.top+50)m.scrollTop-=9;else if(d.kind==='stop'&&d.y>innerHeight-80)m.scrollTop+=9;
+  const t=document.elementFromPoint(d.x,d.y)?.closest('[data-into]'),good=t&&(t.dataset.into.startsWith('day:')===(d.kind==='stop'))?t:null;
+  if(good!==d.over){d.over?.classList.remove('over');good?.classList.add('over');d.over=good}
+  requestAnimationFrame(tickDrag);
+}
+function endDrag(ok){
+  const d=drag;drag=null;clearTimeout(d?.timer);if(!d?.on)return;
+  noClick=true;setTimeout(()=>noClick=false,50);
+  document.body.classList.remove('dragging','dragnote');d.over?.classList.remove('over');
+  const to=ok&&d.over?.dataset.into,home=(to?d.over:d.from).getBoundingClientRect(),clean=()=>{d.copy.remove();d.from.classList.remove('gone')};
+  const finish=()=>{clean();if(!to)return;
+    if(d.kind==='note')dropNote(d.from.dataset.open,to);
+    else{const[a,b]=d.at.split(','),v=+to.slice(4);if(v!==+a)editPlan(p=>p.days[v].stops.push(...p.days[a].stops.splice(b,1)))}};
+  if(CALM)return finish();
+  d.copy.animate([{transform:d.copy.style.transform,opacity:1},to&&d.kind==='note'?{transform:`translate(${home.left+home.width/2-d.dx}px,${home.top+home.height/2-d.dy}px) scale(.1) rotate(25deg)`,opacity:.4}:{transform:`translate(${home.left}px,${to?d.y-d.dy:home.top}px)`}],{duration:230,easing:'ease-in-out'}).finished.then(finish,finish);
+}
+document.addEventListener('pointerdown',e=>{
+  const h=e.target.closest('[data-drag]');if(!h||e.button||drag||!e.isPrimary)return;
+  const kind=h.dataset.drag,from=kind==='stop'?h.closest('.stop'):h;
+  drag={kind,from,at:h.dataset.at,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,touch:e.pointerType!=='mouse'};
+  if(drag.touch&&kind==='note')drag.timer=setTimeout(()=>drag&&lift(),320);
+});
+addEventListener('pointermove',e=>{
+  if(!CALM&&e.pointerType==='mouse')$('#glow').style.transform=`translate(${e.clientX}px,${e.clientY}px)`;
+  if(!drag||!e.isPrimary)return;
+  drag.x=e.clientX;drag.y=e.clientY;
+  if(!drag.on&&Math.hypot(drag.x-drag.x0,drag.y-drag.y0)>7){if(drag.timer){clearTimeout(drag.timer);drag=null}else lift()}
+});
+addEventListener('touchmove',e=>{if(drag?.on)e.preventDefault()},{passive:false});
+addEventListener('pointerup',()=>endDrag(true));addEventListener('pointercancel',()=>endDrag(false));
+addEventListener('keydown',e=>{if(e.key==='Escape'&&drag)endDrag(false)});
+document.addEventListener('mousedown',e=>{if(e.target.closest('.grip[data-drag]'))e.preventDefault()});
+document.addEventListener('dragstart',e=>{if(e.target.closest?.('[data-drag]'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(drag?.touch)e.preventDefault()});
+addEventListener('click',e=>{if(noClick){e.stopPropagation();e.preventDefault();noClick=false}},true);
+// Notes lean toward the pointer
+if(!CALM&&matchMedia('(hover:hover)').matches){
+  $('#list').addEventListener('pointermove',e=>{const n=e.target.closest('.item');if(!n||drag?.on)return;const b=n.getBoundingClientRect();n.style.setProperty('--ry',((e.clientX-b.left)/b.width-.5)*18+'deg');n.style.setProperty('--rx',(.5-(e.clientY-b.top)/b.height)*18+'deg')});
+  $('#list').addEventListener('pointerout',e=>{const n=e.target.closest('.item');if(n&&!n.contains(e.relatedTarget)){n.style.removeProperty('--rx');n.style.removeProperty('--ry')}});
+}
+// Pointing at a place in the list makes its pin jump
+$('#v-map').addEventListener('pointerover',e=>{document.querySelectorAll('.pin.hop').forEach(p=>p.classList.remove('hop'));marks[e.target.closest('[data-mark]')?.dataset.mark]?.getElement?.()?.classList.add('hop')});
+
+/* ---------- swipe deck: where should I go? ---------- */
+let deck=[],grab=null;
+function openDeck(){
+  deck=saves.rows.filter(i=>!i.visited&&(folder==='All'||same(i.folder,folder))&&!endInfo(i)?.past).map(i=>[Math.random(),i.id]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  if(!deck.length){toast('Nothing left to pick here. Save a few more places first.');return}
+  drawDeck();$('#deckSheet').showModal();
+  if(!CALM)document.querySelectorAll('.swipe').forEach((n,i)=>n.animate([{translate:`${i%2?-120:120}vw 0`,rotate:'60deg'},{translate:'0 0',rotate:'0deg'}],{duration:600,delay:i*90,easing:'cubic-bezier(.2,1.1,.3,1)',fill:'backwards'}));
+}
+const openDeckAgain=()=>{$('#deckSheet').close();openDeck()};
+function drawDeck(){
+  const top=deck.slice(0,3).map(item).filter(Boolean);
+  $('#deck').innerHTML=top.length?top.map((it,i)=>`<div class="swipe paper" data-i="${i}" style="--paper:${colorFor(it.folder)};z-index:${3-i};transform:translateY(${i*12}px) scale(${1-i*.05}) rotate(${i*(i%2?3:-3)}deg)" ${i?'aria-hidden="true"':''}>${glyph(it.folder)}<h3>${esc(it.name)}</h3><div class="meta">${esc([it.address,it.city].filter(Boolean).join(', '))}${me&&hasLoc(it)?`<br>${esc(dist(km(me,it)))} away`:''}</div>${it.summary?`<p>${esc(it.summary)}</p>`:''}<div class="tags">${[it.folder,it.price,endInfo(it)?.label].filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div><span class="say"></span></div>`).join('')
+    :'<div class="empty"><h3>That was the last one</h3><p>Shuffle and look again?</p><button class="pri" id="again">Shuffle</button></div>';
+  document.querySelectorAll('[data-swipe]').forEach(b=>b.disabled=!top.length);
+}
+function fling(way){
+  const n=$('.swipe[data-i="0"]'),id=deck[0];if(!n||n.dataset.out)return;n.dataset.out=1;
+  const done=()=>{
+    deck.shift();
+    if(way<0)return drawDeck();
+    const it=item(id);$('#deckSheet').close();
+    LIVE&&(hasLoc(it)||it.address)?openRoute([{...it}],true,`To ${it.name}`):openDetail(id);
+  };
+  if(CALM)return done();
+  n.animate([{transform:n.style.transform},{transform:`translate(${way*120}vw,-40px) rotate(${way*40}deg)`}],{duration:320,easing:'ease-in',fill:'forwards'}).finished.then(done,done);
+}
+function pull(x){const n=grab.n;n.style.transform=`translate(${x}px,${Math.abs(x)*-.06}px) rotate(${x*.07}deg)`;const s=n.querySelector('.say');s.textContent=x>0?"Let's go":'Skip';s.style.opacity=Math.min(1,Math.abs(x)/90)}
+$('#deck').addEventListener('pointerdown',e=>{const n=e.target.closest('.swipe[data-i="0"]');if(!n||n.dataset.out)return;grab={n,x:e.clientX};n.classList.add('held');n.setPointerCapture(e.pointerId)});
+$('#deck').addEventListener('pointermove',e=>{if(grab)pull(e.clientX-grab.x)});
+for(const t of['pointerup','pointercancel'])$('#deck').addEventListener(t,e=>{if(!grab)return;const{n,x}=grab,d=e.clientX-x;n.classList.remove('held');if(t==='pointerup'&&Math.abs(d)>90)fling(Math.sign(d));else pull(0);grab=null});
+$('#deckSheet').addEventListener('keydown',e=>{if(e.key==='ArrowRight')fling(1);if(e.key==='ArrowLeft')fling(-1)});
 
 /* ---------- events ---------- */
 const ACT={
@@ -1190,7 +1448,7 @@ const ACT={
   add:()=>openAdd(),
   edit:d=>{$('#detSheet').close();openAdd(item(d.edit))},
   del:d=>remove(d.del),
-  visit:d=>{const it=item(d.visit);saves.put({...it,visited:!it.visited});openDetail(it.id)},
+  visit:d=>{const it=item(d.visit);stamped=it.id;saves.put({...it,visited:!it.visited});openDetail(it.id)},
   rate:d=>{const it=item(d.id),n=+d.rate;saves.put({...it,rating:it.rating===n?0:n});openDetail(it.id)},
   hush:d=>{hushed[d.hush]=item(d.hush)?.endsAt;try{localStorage.setItem('memonote-hushed',JSON.stringify(hushed))}catch{}renderAlerts()},
   share:(d,t)=>{t.disabled=true;share(d.share)},
@@ -1205,6 +1463,7 @@ const ACT={
   reroute:()=>route.from||!route.line?openRoute(route.stops,route.fromMe,route.title):getRoute(),
   endroute:endRoute,
   onmap:d=>{const it=item(d.onmap);$('#detSheet').close();if(route)endRoute();go('map');$('main').scrollTop=0;fitted='';mapCity=mapFolder='All';loadLeaflet().then(()=>setTimeout(()=>lmap?.setView([it.lat,it.lng],16),150)).catch(()=>{})},
+  swipe:d=>fling(+d.swipe),
   place:d=>{const p=near.list[d.place];$('#detSheet').close();openAdd(null,placeVals(p))},
   moreplaces:()=>{near.all=true;renderNear()},
   nonear:()=>{near={};fitted='';$('#near').value='';renderNear();drawMap()},
@@ -1215,7 +1474,7 @@ const ACT={
   drop:d=>{const[a,b]=d.drop.split(',');editPlan(p=>p.days[a].stops.splice(b,1))},
   copyplan:(d,t)=>navigator.clipboard?.writeText(planText(plans.rows.find(p=>p.id===planId))).then(()=>toast('Plan copied. Paste it into any message.'),()=>toast('Your browser blocked copying.'))
 };
-const IDS={fab:()=>openAdd(),meBtn:showMe,helpBtn:openHelp,askai:aiSearch,recBtn:recommend,tryEx:addExamples,swapEx:addExamples,locBtn:locate,extractBtn:extract,quickBtn:quickPlan,shotBtn:()=>$('#shotFile').click(),shotX:()=>setShot(null),
+const IDS={swipeBtn:openDeck,again:openDeckAgain,fab:()=>openAdd(),meBtn:showMe,helpBtn:openHelp,askai:aiSearch,recBtn:recommend,tryEx:addExamples,swapEx:addExamples,locBtn:locate,extractBtn:extract,quickBtn:quickPlan,shotBtn:()=>$('#shotFile').click(),shotX:()=>setShot(null),
   startOver:()=>{draft=null;openAdd()},renameBtn:()=>{$('#newFolder').value=folder;$('#nameSheet').showModal();$('#newFolder').select()}};
 const SEL='button,'+Object.keys(ACT).map(k=>`a[data-${k}]`).join();
 document.addEventListener('click',e=>{
@@ -1234,6 +1493,15 @@ $('#q').addEventListener('input',()=>{aiHits=null;view==='saved'?renderSaved():g
 $('#srch').addEventListener('submit',e=>{e.preventDefault();go('saved')});
 $('#show').addEventListener('change',renderSaved);
 $('#sort').addEventListener('change',renderSaved);
+$('#quick').addEventListener('submit',e=>{
+  e.preventDefault();const text=$('#quickText').value.trim();if(!text){$('#quickText').focus();return}
+  $('#quickText').value='';
+  const blank=Object.fromEntries(FIELDS.map(f=>[f,'']));
+  if(sample){openAdd(null,{...blank,warn:'24',paste:text});extract();return}
+  const m=fromMapsLink(text),link=m?.link||(/https:\/\/\S+/.exec(text)||[])[0]||'';
+  const row={...blank,name:m?.name||'',folder:folder==='All'?'Unsorted':folder,endsAt:'',warn:24,link,notes:text,lat:m?.lat??null,lng:m?.lng??null};
+  delete row.ends;delete row.id;keep(row);
+});
 $('#planForm').addEventListener('submit',aiPlan);
 const nearLink=()=>$('#nearGo').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent($('#near').value.trim()||'places near me');
 nearLink();$('#near').addEventListener('input',nearLink);
@@ -1325,15 +1593,14 @@ Return ONLY JSON {"places":[{"name":string,"folder":"Food"|"Things to do"|"Event
 }
 function putExamples(list){
   if(!list.length){toast('No places were found there. Try a bigger city nearby.');return false}
-  // A pretend booking shows how end-time warnings look. Its name says it is an example.
-  const at=list.find(p=>p.folder==='Food')||list[0],end=new Date();end.setHours(end.getHours()+5,0,0,0);
-  const booking={...at,name:`Example booking at ${at.name}`,folder:'Events',hours:'',endsAt:isoTime(end),warn:24,summary:'A pretend booking, to show how a warning looks before something ends.'};
   saves.rows.filter(isExample).forEach(i=>saves.del(i.id));
   const now=Date.now();
-  [booking,...list].forEach((x,i)=>saves.put({...x,id:newId()+i,example:true,createdAt:now-i}));
-  toast(`Added ${plural(list.length,'real place')} and a pretend booking as examples`);
+  list.forEach((x,i)=>saves.put({...x,id:newId()+i,example:true,createdAt:now-i}));
+  toast(`Added ${plural(list.length,'real place')} near you as examples`);
   return true;
 }
+// An earlier version added a pretend booking with the examples
+const dropBooking=()=>saves.rows.filter(i=>i.example&&/^Example booking at /.test(i.name)).forEach(i=>saves.del(i.id));
 
 /* ---------- shares from other apps ---------- */
 function openHelp(){
@@ -1373,7 +1640,7 @@ async function connect(){
   if(!uid){syncing=false;setStatus('Saved in this browser');render();return}
   db=d;
   const slow=setTimeout(()=>{syncing=false;setStatus('Slow connection');render()},10000);
-  const ok=()=>{clearTimeout(slow);syncing=false;setStatus('Synced');render()};
+  const ok=()=>{clearTimeout(slow);syncing=false;setStatus('Synced');dropBooking();render()};
   saves.connect(db.collection('data/users/'+uid),ok,()=>{clearTimeout(slow);syncing=false;setStatus('Offline');render()});
   plans.connect(db.collection('data/users/'+uid+'/lists/plans'),()=>{if(view==='plan')render()},()=>{});
   db.collection('shared').onSnapshot(s=>{shared=s.docs.map(x=>({...x.data(),id:x.id}));if(view==='shared')renderShared()},()=>{});
@@ -1385,8 +1652,9 @@ function start(was){
   // Coming back after an update: put back what was being typed
   for(const[id,v]of Object.entries(was.fields||{}))if($('#'+id)&&typeof v==='string')$('#'+id).value=v;
   draft=was.draft||null;folder=was.folder||'All';planId=was.planId||'';
-  importOldPlan();
+  importOldPlan();dropBooking();
   if(!saves.rows.length&&!window.claude)syncing=false;
+  document.fonts?.ready.then(moveBlob);
   go(was.view||location.hash.slice(1)||'saved');
   if(was.editing)openAdd(null,was.editing);
   if(LIVE){
@@ -1399,7 +1667,7 @@ function start(was){
   connect();
 }
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({view,folder,planId,draft,editing:$('#addSheet').open?formVals():null,fields:Object.fromEntries(['q','situation','p-start','p-days','p-budget','near'].map(id=>[id,$('#'+id).value]))}));
+hot?.snapshot?.(()=>({view,folder,planId,draft,editing:$('#addSheet').open?formVals():null,fields:Object.fromEntries(['q','situation','p-start','p-days','p-budget','near','quickText'].map(id=>[id,$('#'+id).value]))}));
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>
