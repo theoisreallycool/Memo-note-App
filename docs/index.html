@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MeMo Note</title>
 <meta name="claude:search" content="MeMo Note, a travel-saving app: paste a post, link or screenshot of a restaurant, hotel, event or activity and it becomes a colorful paper note on a bright blue board. Drag notes into folders, stamp the places you have been, swipe through a deck to pick where to go, see pins on a map, get directions, get warned before events end, drag stops between the days of a trip plan, and share notes with friends for voting.">
+<meta name="description" content="Save places from social media as notes, see them on a map, plan trips and vote with friends on where to go.">
+<meta property="og:title" content="MeMo Note">
+<meta property="og:description" content="Save places, plan trips and vote with friends on where to go.">
+<meta property="og:image" content="https://theoisreallycool.github.io/Memo-note-App/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Unbounded:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -242,6 +246,10 @@ details[open]{padding-bottom:14px}
 .ticket.over{background:var(--card)!important;color:var(--ink)!important;transform:scale(1.015);box-shadow:0 0 0 5px var(--hot)}
 @media(max-width:560px){.stop{grid-template-columns:24px 96px minmax(0,1fr);column-gap:8px}.stop .acts{grid-column:3}}
 
+.wide{grid-column:1/-1}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.picks .chip{text-align:left;max-width:100%;padding-block:8px}
+.lead{background:var(--night);color:#fff;border-radius:99px;padding:2px 12px;font-size:13px;font-weight:600;display:inline-block;margin-bottom:8px}
 .vote{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .vote button[aria-pressed=true]{background:var(--night);color:#fff;animation:vote .45s var(--spring)}
 @keyframes vote{from{transform:scale(.6) rotate(-14deg)}}
@@ -261,6 +269,7 @@ details[open]{padding-bottom:14px}
   .stamp{top:24px;right:6px}
   .tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:4px 16px}
   .tools>*{flex:none!important}
+  #sharedList .card{padding:18px}
   #count{display:none}
   .top{flex:1 1 auto}
   #status{order:0;max-width:38%}
@@ -363,7 +372,7 @@ details[open]{padding-bottom:14px}
 
   <section class="view" id="v-shared" hidden>
     <h2>Pick with friends</h2>
-    <p class="meta">Friends you share this app with can add spots here and vote. Your other saves, notes and ratings stay private.</p>
+    <p class="meta" id="sharedNote">Friends you share this app with can add spots here and vote. Your other saves, notes and ratings stay private.</p>
     <div class="list" id="sharedList"></div>
   </section>
 </div>
@@ -715,7 +724,7 @@ function openDetail(id){
    ${it.visited?`<div class="stars" role="group" aria-label="Your rating">${[1,2,3,4,5].map(n=>`<button data-rate="${n}" data-id="${esc(id)}" aria-label="${plural(n,'star')}" aria-pressed="${n<=(it.rating||0)}">${n<=(it.rating||0)?'★':'☆'}</button>`).join('')}</div>`:''}
    <div class="row">${wayBtn(it,'Directions',`class="pri" data-way="${esc(id)}"`)}${LIVE&&hasLoc(it)?`<button data-onmap="${esc(id)}">Show on map</button>`:''}${links.map((l,i)=>`<a class="btn" href="${esc(l)}" target="_blank" rel="noopener">${links.length>1?`Post ${i+1}`:'Original post'}</a>`).join('')}${cal?`<a class="btn" href="${esc(cal)}" target="_blank" rel="noopener">Add end time to Google Calendar</a>`:''}</div>
    <div class="row"><button data-visit="${esc(id)}">${it.visited?'Mark not visited':'Mark been there'}</button>
-     ${db?`<button data-share="${esc(id)}" ${isShared?'disabled':''}>${isShared?'Shared with group':'Share to group'}</button>`:''}</div>
+     ${LIVE?`<button data-askfriends="${esc(id)}">Ask friends</button>`:''}${db?`<button data-share="${esc(id)}" ${isShared?'disabled':''}>${isShared?'Shared with group':'Share to group'}</button>`:''}</div>
    ${near.length?`<h3 style="margin-top:18px">Saved nearby</h3>${near.map(n=>`<button class="near" data-open="${esc(n.x.id)}"><span class="dot" style="background:${colorFor(n.x.folder)}"></span><span>${esc(n.x.name)}</span><span class="meta">about ${esc(dist(n.k))}</span></button>`).join('')}`:''}
    <div class="row foot"><button class="ghost" data-edit="${esc(id)}">Edit</button><button class="ghost bad" data-del="${esc(id)}">Delete</button><button class="ghost" data-close>Close</button></div>`;
   const d=$('#detSheet');if(!d.open)d.showModal();d.scrollTop=0;$('#detName').focus({preventScroll:true});
@@ -1295,7 +1304,8 @@ async function unshare(id){
 }
 function renderShared(){
   const el=$('#sharedList');
-  if(!db){draw(el,syncing?'<p class="meta">Loading the group list…</p>':'<div class="empty"><h3>Sharing works inside Claude</h3><p>Open MeMo Note from its claude.ai link while signed in to share spots and vote with friends.</p></div>');return}
+  if(LIVE){renderPolls(el);return}
+  if(!db){draw(el,syncing?'<p class="meta">Loading the group list…</p>':'<div class="empty"><h3>Sharing is not available right now</h3><p>Sign in and open the app again to share spots and vote.</p></div>');return}
   if(!shared.length){draw(el,'<div class="empty"><div class="fan" aria-hidden="true"><i style="--n:-1;background:#7ce0ff"></i><i style="--n:0;background:#ff9ccd"></i><i style="--n:1;background:#ffd23f"></i></div><h2>Plan it together</h2><p>Open any save and choose “Share to group”. Friends can add their own picks and vote, and the favorites move to the top.</p></div>');return}
   const who=id=>votes.filter(v=>Array.isArray(v.items)&&v.items.includes(id)).map(v=>v.id),name=id=>id===uid?'you':names[id]||'a friend';
   const list=[...shared].sort((a,b)=>who(b.id).length-who(a.id).length||(b.at||0)-(a.at||0));
@@ -1310,6 +1320,92 @@ function renderShared(){
     Promise.resolve(user.profiles(need)).then(r=>{for(const id of need)names[id]=str(r?.[id]?.name);if(view==='shared')renderShared()}).catch(()=>{});
   }
 }
+
+/* ---------- voting by link (the website) ---------- */
+// There is no server. The whole vote travels inside the link, after the #, which browsers never send anywhere.
+// Opening a link adds its votes to the ones already here, so everyone can pass the newest link along.
+const polls=makeStore('memonote-polls-v1'),MAXPICKS=8;
+let picked=new Set(),stuckLink=null;
+let voter=(()=>{try{return JSON.parse(localStorage.getItem('memonote-voter'))}catch{}})();
+if(!voter?.id)voter={id:newId(),name:''};
+const saveVoter=()=>{try{localStorage.setItem('memonote-voter',JSON.stringify(voter))}catch{}};
+const cut=(v,n)=>str(v).slice(0,n),near4=n=>n==null||n===''||!isFinite(n)?'':+(+n).toFixed(4);
+function pollLink(p){
+  const data=[p.id,p.byId,p.by,p.createdAt,p.items.map(i=>[i.name,i.folder,i.city,i.address,i.price,cut(i.summary,70),i.lat??'',i.lng??'',i.link]),p.votes.map(v=>[v.id,v.name,v.at,v.on])];
+  const bytes=new TextEncoder().encode(JSON.stringify(data));
+  return location.origin+location.pathname+'#vote='+btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+// Anyone can make a link, so every part is checked before it is used
+function readPoll(code){
+  const[id,byId,by,at,items,votes]=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+  const okId=x=>/^[a-z0-9]{6,24}$/.test(x);
+  const list=items.slice(0,MAXPICKS).map(([name,folder,city,address,price,summary,lat,lng,link])=>({name:cut(name,120)||'A place',folder:cut(folder,40)||'Unsorted',city:cut(city,80),address:cut(address,160),price:cut(price,40),summary:cut(summary,70),lat:Math.abs(lat)<=90&&lat!==''?+lat:null,lng:Math.abs(lng)<=180&&lng!==''?+lng:null,link:safeUrl(cut(link,300))}));
+  if(!okId(id)||!list.length)throw Error('bad link');
+  return{id,byId:cut(byId,24),by:cut(by,30),createdAt:+at||Date.now(),items:list,votes:votes.slice(0,60).filter(v=>okId(v[0])).map(([id,name,at,on])=>({id,name:cut(name,30),at:+at||0,on:uniq(on.filter(n=>Number.isInteger(n)&&list[n]).map(n=>n+1)).map(n=>n-1)}))};
+}
+function takePoll(){
+  const code=(/^#vote=([\w-]+)$/.exec(location.hash)||[])[1];if(!LIVE||!code)return false;
+  try{history.replaceState(null,'','#shared')}catch{}
+  try{
+    const p=readPoll(code),old=polls.rows.find(x=>x.id===p.id),all=new Map((old?.votes||[]).map(v=>[v.id,v]));
+    let fresh=0;
+    for(const v of p.votes)if(v.id!==voter.id&&!(all.get(v.id)?.at>=v.at)){all.set(v.id,v);fresh++}
+    polls.put({...(old||p),votes:[...all.values()],opened:Date.now()});
+    toast(fresh?`Added votes from ${plural(fresh,'friend')}`:old?'You already have these votes':'Tap Vote on the places you like');
+  }catch{toast('That voting link is broken or incomplete. Ask for it again.')}
+  return true;
+}
+function renderPolls(el){
+  $('#sharedNote').textContent='Pick a few places and send the link. Friends vote in their own browser, with no account and no app to install.';
+  picked=new Set([...picked].filter(item));
+  const nameBox=id=>`<label for="${id}">Your name</label><input id="${id}" data-voter maxlength="30" autocomplete="given-name" placeholder="So friends know who voted" value="${esc(voter.name)}">`;
+  const list=[...polls.rows].sort((a,b)=>(b.opened||b.createdAt)-(a.opened||a.createdAt)).map(p=>{
+    const mine=p.byId===voter.id,count=n=>p.votes.filter(v=>v.on.includes(n)),top=Math.max(...p.items.map((_,n)=>count(n).length)),voted=p.votes.some(v=>v.id===voter.id&&v.on.length),people=p.votes.filter(v=>v.on.length).length;
+    const foot=`${mine?'':nameBox('voter-'+p.id)}
+      ${stuckLink===p.id?`<label for="stuck">Copy this link</label><input id="stuck" readonly value="${esc(pollLink(p))}">`:''}
+      <div class="row"><button class="pri" data-psend="${p.id}" ${mine||voted?'':'disabled'}>${mine?'Send link to friends':voted?'Send my votes':'Vote for a place first'}</button><button class="ghost bad" data-pdel="${p.id}">Delete</button></div>`;
+    return `<div class="card wide"><h3>${mine?'Your vote':`${esc(p.by||'A friend')} wants your vote`}</h3>
+      <p class="meta">${plural(p.items.length,'place')}, ${people?`${people===1?'1 person has':people+' people have'} voted`:'no votes yet'}</p>
+      <p>${mine?'Send the link to your friends. When they send one back, open it here and their votes are added.':voted?`Now send your votes back${p.by?` to ${esc(p.by)}`:''} so they count.`:'Tap Vote on every place you like, then send your votes back with the button at the end.'}</p>
+      ${mine?foot:''}</div>`
+      +p.items.map((i,n)=>{const v=count(n),on=v.some(x=>x.id===voter.id),have=saves.rows.some(x=>same(x.name,i.name)&&same(x.city||'',i.city||''));return `<div class="card paper" style="--paper:${colorFor(i.folder)}">
+        ${top&&v.length===top?'<span class="lead">In the lead</span>':''}<h3>${esc(i.name)}</h3><div class="meta">${esc([i.address,i.city,i.price].filter(Boolean).join(' · '))}</div>
+        ${i.summary?`<div class="sum">${esc(i.summary)}</div>`:''}
+        <div class="vote"><button data-pvote="${p.id}:${n}" aria-pressed="${on}">${on?'Voted':'Vote'}</button><span><b>${plural(v.length,'vote')}</b>${v.length?` <span class="meta">${esc(v.slice(0,4).map(x=>x.id===voter.id?'you':x.name||'a friend').join(', '))}${v.length>4?` and ${v.length-4} more`:''}</span>`:''}</span></div>
+        <div class="row tight">${i.link?`<a class="btn" href="${esc(i.link)}" target="_blank" rel="noopener">Original post</a>`:''}${mine?'':`<button class="ghost" data-pcopy="${p.id}:${n}" ${have?'disabled':''}>${have?'In your notes':'Save to my notes'}</button>`}</div></div>`}).join('')
+      +(mine?'':`<div class="card wide"><h3>Done voting?</h3>${foot}</div>`);
+  }).join('');
+  const some=saves.rows.length;
+  draw(el,list+`<div class="card wide"><h3>${polls.rows.length?'Start another vote':'Start a vote'}</h3>${some?`<p>Pick up to ${MAXPICKS} places. Friends see the place, not your own notes or ratings.</p>
+    <div class="picks">${saves.rows.map(i=>`<button class="chip" data-pick="${esc(i.id)}" aria-pressed="${picked.has(i.id)}"><span class="dot" style="background:${colorFor(i.folder)}"></span>${esc(i.name)}</button>`).join('')}</div>
+    ${nameBox('voter-new')}<div class="row"><button class="pri" data-pmake="1" ${picked.size?'':'disabled'}>${picked.size?`Make a link for ${plural(picked.size,'place')}`:'Pick a place first'}</button></div>`:'<p>Save a few places first, then you can ask your friends to pick.</p><button class="pri" data-pgo="1">Go to your notes</button>'}</div>`);
+}
+async function sendPoll(id){
+  const p=polls.rows.find(x=>x.id===id);if(!p)return;
+  // Use the name typed just now on both sides
+  if(p.byId===voter.id)p.by=voter.name;
+  const mineVote=p.votes.find(v=>v.id===voter.id);if(mineVote)mineVote.name=voter.name;
+  const url=pollLink(p),text=p.byId===voter.id?'Help me pick where to go. Tap to vote:':'Here are my votes. Tap to add them:';
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches)try{await navigator.share({title:'MeMo Note',text,url});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(`${text} ${url}`);toast('Link copied. Paste it into a message.')}
+  catch{stuckLink=id;renderShared();$('#stuck')?.select();toast('Copy the link shown here')}
+}
+function makePoll(){
+  const items=saves.rows.filter(i=>picked.has(i.id)).slice(0,MAXPICKS).map(i=>({name:cut(i.name,120),folder:cut(i.folder,40),city:cut(i.city,80),address:cut(i.address,160),price:cut(i.price,40),summary:cut(i.summary,70),lat:near4(i.lat),lng:near4(i.lng),link:safeUrl(cut(i.link,300))}));
+  if(!items.length)return;
+  const p=polls.put({id:newId(),byId:voter.id,by:voter.name,createdAt:Date.now(),opened:Date.now(),items,votes:[]});
+  saveVoter();picked.clear();render();$('main').scrollTop=0;sendPoll(p.id);
+}
+$('#sharedList').addEventListener('input',e=>{if(!e.target.matches('[data-voter]'))return;voter.name=e.target.value.trim().slice(0,30);saveVoter()});
+const POLL={
+  pick:d=>{if(!picked.delete(d.pick)){if(picked.size>=MAXPICKS){toast(`You can pick up to ${MAXPICKS} places`);return}picked.add(d.pick)}renderShared()},
+  pmake:makePoll,pgo:()=>go('saved'),psend:d=>sendPoll(d.psend),
+  askfriends:d=>{$('#detSheet').close();if(picked.size<MAXPICKS)picked.add(d.askfriends);go('shared');$('[data-pmake]').scrollIntoView({block:'center'})},
+  pdel:d=>{const p=polls.rows.find(x=>x.id===d.pdel);polls.del(p.id);toast('Vote deleted','Undo',()=>polls.put(p))},
+  pvote:d=>{const[id,n]=d.pvote.split(':'),p=polls.rows.find(x=>x.id===id),old=p.votes.find(v=>v.id===voter.id),on=old?.on||[];saveVoter();
+    polls.put({...p,votes:[...p.votes.filter(v=>v.id!==voter.id),{id:voter.id,name:voter.name,at:Date.now(),on:on.includes(+n)?on.filter(x=>x!==+n):[...on,+n]}]})},
+  pcopy:d=>{const[id,n]=d.pcopy.split(':');saves.put({...polls.rows.find(x=>x.id===id).items[n],id:newId(),createdAt:Date.now()});toast('Added to your notes')},
+};
 
 /* ---------- moving around ---------- */
 const moveBlob=()=>{const b=$(`nav [data-v=${view}]`),o=$('#blob');o.style.width=b.offsetWidth+'px';o.style.transform=`translateX(${b.offsetLeft}px)`};
@@ -1452,6 +1548,7 @@ const ACT={
   rate:d=>{const it=item(d.id),n=+d.rate;saves.put({...it,rating:it.rating===n?0:n});openDetail(it.id)},
   hush:d=>{hushed[d.hush]=item(d.hush)?.endsAt;try{localStorage.setItem('memonote-hushed',JSON.stringify(hushed))}catch{}renderAlerts()},
   share:(d,t)=>{t.disabled=true;share(d.share)},
+  ...POLL,
   vote:d=>vote(d.vote),
   unshare:d=>unshare(d.unshare),
   copy:d=>{const{by,at,id,...rest}=shared.find(x=>x.id===d.copy);saves.put({...rest,folder:rest.folder||'Unsorted',id:newId(),from:id,createdAt:Date.now()});toast('Added to your saves')},
@@ -1550,7 +1647,7 @@ $('#nameForm').addEventListener('submit',e=>{
   moved.forEach(i=>saves.put({...i,folder:to}));folder=to;renderSaved();
   toast(`${plural(moved.length,'save')} now in ${to}`,'Undo',()=>{moved.forEach(i=>saves.put(i));folder=old;renderSaved()});
 });
-addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(v!==view&&VIEWS.includes(v))go(v)});
+addEventListener('hashchange',()=>{if(takePoll()){go('shared');return}const v=location.hash.slice(1);if(v!==view&&VIEWS.includes(v))go(v)});
 addEventListener('claude:export',e=>e.detail.setRows('#list',saves.rows.map(i=>({Name:i.name,Folder:i.folder,Address:i.address||'',City:i.city||'',Price:i.price||'',Hours:i.hours||'',Ends:i.endsAt||'',Summary:i.summary||'','My notes':i.mine||'',Link:i.link||'','Been there':i.visited?'Yes':'',Rating:i.rating||''}))));
 setInterval(()=>{renderAlerts();if(view==='saved')renderSaved()},60000);
 
@@ -1655,7 +1752,8 @@ function start(was){
   importOldPlan();dropBooking();
   if(!saves.rows.length&&!window.claude)syncing=false;
   document.fonts?.ready.then(moveBlob);
-  go(was.view||location.hash.slice(1)||'saved');
+  const polled=takePoll();
+  go(polled?'shared':was.view||location.hash.slice(1)||'saved');
   if(was.editing)openAdd(null,was.editing);
   if(LIVE){
     for(const[rel,href]of[['manifest','manifest.webmanifest'],['apple-touch-icon','icon-192.png'],['icon','icon-192.png']]){const l=document.createElement('link');l.rel=rel;l.href=href;document.head.append(l)}
