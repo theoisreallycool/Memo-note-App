@@ -14,7 +14,8 @@ MeMo Note keeps the places you find on social media in one spot, so you can use 
 | Search for places near you | Opens Google Maps | Yes, on the map in the app |
 | Street map that shows where you are | No, Claude blocks location | Yes |
 | Share to MeMo Note from Instagram and other apps | No | Yes: Android after installing it, iPhone with a small shortcut |
-| AI, same saves on all devices, group voting | Yes | No |
+| Vote with friends | Yes, live | Yes, by link: friends need no account, and send their votes back as a link |
+| AI, same saves on all devices | Yes | No |
 
 Saves do not move between the two versions.
 
