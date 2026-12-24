@@ -1,4 +1,4 @@
-// Opens the MeMo Note website with the current page filled in.
+// Opens the MeMo Note website, which saves the current page.
 // The website reads ?title=, ?text= and ?url= (the same address its phone share menu uses).
 const SITE = 'https://theoisreallycool.github.io/Memo-note-App/';
 

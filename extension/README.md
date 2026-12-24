@@ -1,6 +1,6 @@
 # MeMo Note for Chrome
 
-Adds a MeMo Note button to Chrome. Press it on a post, a restaurant's page or any other page, and the [MeMo Note website](https://theoisreallycool.github.io/Memo-note-App/) opens with the name, caption and link filled in.
+Adds a MeMo Note button to Chrome. Press it on a post, a restaurant's page or any other page, and the [MeMo Note website](https://theoisreallycool.github.io/Memo-note-App/) opens and saves it with its name, caption and link.
 
 ## Install it
 
