@@ -13,7 +13,8 @@ MeMo Note keeps the places you find on social media in one spot, so you can use 
 | Directions, with a route line and turn-by-turn steps | Opens Google Maps | Yes, on the map in the app |
 | Search for places near you | Opens Google Maps | Yes, on the map in the app |
 | Street map that shows where you are | No, Claude blocks location | Yes |
-| Share to MeMo Note from Instagram and other apps | No | Yes: Android after installing it, iPhone with a small shortcut |
+| Share to MeMo Note from Instagram and other apps | No | Yes, saved in one tap: Android and Windows after installing it, iPhone with a small shortcut |
+| Name and summarize a post from its caption | With AI | Yes, with simple rules. Instagram does not let websites read a caption from the link alone |
 | Vote with friends | Yes, live | Yes, by link: friends need no account, and send their votes back as a link |
 | AI, same saves on all devices | Yes | No |
 

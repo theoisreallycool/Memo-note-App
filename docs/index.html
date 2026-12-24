@@ -178,7 +178,7 @@ dialog[open]{animation:pop .42s cubic-bezier(.2,1.25,.4,1)}
 @keyframes pop{from{opacity:0;transform:translateY(60px) rotate(-3deg) scale(.88)}}
 dialog::backdrop{background:#070926b8;animation:fade .3s}
 @keyframes fade{from{opacity:0}}
-dialog>div{padding:24px 20px calc(18px + env(safe-area-inset-bottom))}
+dialog>div,#capForm>div{padding:24px 20px calc(18px + env(safe-area-inset-bottom))}
 #detSheet.paper{color:var(--night);background:linear-gradient(160deg,#ffffff70,transparent 45%) var(--paper)}
 #detSheet.paper .pri,#detSheet.paper .pri:hover{background:var(--night);color:#fff}
 #detName{outline:none}
@@ -476,6 +476,14 @@ details[open]{padding-bottom:14px}
   <div class="row"><button class="ghost" data-close>Close</button></div>
 </div></dialog>
 
+<dialog id="capSheet" aria-labelledby="capTitle"><form id="capForm" method="dialog"><div>
+  <h2 id="capTitle">What is this place?</h2>
+  <p id="capWhy"></p>
+  <label for="capText">Caption or place name</label>
+  <textarea id="capText" placeholder="Best tacos in Indy! 📍 Tlaolli, 2830 E Washington St, Indianapolis"></textarea>
+  <div class="row"><button class="ghost" type="button" data-close>Later</button><button class="pri" type="submit">Name it</button></div>
+</div></form></dialog>
+
 <dialog id="helpSheet" aria-labelledby="helpTitle"><div id="help"></div></dialog>
 
 <dialog id="exSheet" aria-labelledby="exTitle"><div>
@@ -768,7 +776,7 @@ function openDetail(id){
    ${it.visited?`<div class="stars" role="group" aria-label="Your rating">${[1,2,3,4,5].map(n=>`<button data-rate="${n}" data-id="${esc(id)}" aria-label="${plural(n,'star')}" aria-pressed="${n<=(it.rating||0)}">${n<=(it.rating||0)?'★':'☆'}</button>`).join('')}</div>`:''}
    <div class="row">${wayBtn(it,'Directions',`class="pri" data-way="${esc(id)}"`)}${LIVE&&hasLoc(it)?`<button data-onmap="${esc(id)}">Show on map</button>`:''}${links.map((l,i)=>`<a class="btn" href="${esc(l)}" target="_blank" rel="noopener">${links.length>1?`Post ${i+1}`:'Original post'}</a>`).join('')}${cal?`<a class="btn" href="${esc(cal)}" target="_blank" rel="noopener">Add end time to Google Calendar</a>`:''}</div>
    <div class="row"><button data-visit="${esc(id)}">${it.visited?'Mark not visited':'Mark been there'}</button>
-     ${LIVE?`<button data-askfriends="${esc(id)}">Ask friends</button>`:''}${db?`<button data-share="${esc(id)}" ${isShared?'disabled':''}>${isShared?'Shared with group':'Share to group'}</button>`:''}</div>
+     ${needsName(it)?`<button class="pri" data-caption="${esc(id)}">Name this note</button>`:''}${LIVE?`<button data-askfriends="${esc(id)}">Ask friends</button>`:''}${db?`<button data-share="${esc(id)}" ${isShared?'disabled':''}>${isShared?'Shared with group':'Share to group'}</button>`:''}</div>
    ${near.length?`<h3 style="margin-top:18px">Saved nearby</h3>${near.map(n=>`<button class="near" data-open="${esc(n.x.id)}"><span class="dot" style="background:${colorFor(n.x.folder)}"></span><span>${esc(n.x.name)}</span><span class="meta">about ${esc(dist(n.k))}</span></button>`).join('')}`:''}
    <div class="row foot"><button class="ghost" data-edit="${esc(id)}">Edit</button><button class="ghost bad" data-del="${esc(id)}">Delete</button><button class="ghost" data-close>Close</button></div>`;
   const d=$('#detSheet');if(!d.open)d.showModal();d.scrollTop=0;$('#detName').focus({preventScroll:true});
@@ -857,13 +865,110 @@ ${JSON.stringify(text)}`,{signal:ctl.signal,...(shot?{images:shot.file}:{})});
   }catch(e){if(e?.code!=='cancelled'&&!ctl.signal.aborted)msg.innerHTML=`<p class="err">${esc(aiError(e,'AI could not read that. Try again, or fill in the fields yourself.'))}</p>`}
   finally{if(aiCall===ctl){b.disabled=false;b.textContent='Fill in with AI'}}
 }
+// Reads a post's caption without AI: the place, city, price, kind and a short summary.
+// Only what the text says is used, and anything unclear stays empty.
+const GENERIC=/^(instagram|tiktok|youtube|facebook|pinterest|reddit|x|threads|log ?in.*|home|reels?|post|video)$/i;
+const KINDWORDS=[['Stays',/\b(hotel|hostel|resort|airbnb|bnb|b&b|motel|inn|villa|cabin|glamping|suites?)\b/i],['Events',/\b(concert|festival|tickets?|live music|exhibit(ion)?|parade|fair|pop-?up|market|comedy|opening night|show)\b/i],
+  ['Food',/\b(restaurants?|tacos?|pizza|burgers?|coffee|cafe|café|brunch|breakfast|lunch|dinner|food|eats?|ramen|sushi|noodles?|bakery|dessert|ice cream|bbq|steak(house)?|bar|cocktails?|menu|chef|delicious|diner|boba|donuts?|wings|pasta)\b/i],['Things to do',/\b(museum|gallery|hik(e|ing)|trail|park|beach|garden|zoo|aquarium|viewpoint|rooftop|lake|waterfall|tour|castle|things to do|hidden gem|arcade)\b/i]];
+const STATE=/^(A[KLRZ]|C[AOT]|D[CE]|FL|GA|HI|I[ADLN]|K[SY]|LA|M[ADEINOST]|N[CDEHJMVY]|O[HKR]|PA|RI|S[CD]|T[NX]|UT|V[AT]|W[AIVY]|USA?|UK)\b/;
+const bare=t=>t.replace(/https?:\/\/\S+/g,'').replace(/[#＃][\p{L}\p{N}_]+/gu,'').replace(/[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}\uFE0F\u200D]/gu,'').replace(/[ \t]+/g,' ').replace(/\s+([.,!?])/g,'$1').trim();
+function cleanCaption(text){
+  // Instagram wraps captions as: 1,234 likes, 5 comments - name on December 1, 2026: "caption"
+  return text.replace(/^[\d.,KMkm]+ likes?, [\d.,KMkm]+ comments? - /gm,'').replace(/^.{1,80}? (?:on (?:Instagram|TikTok|[A-Z][a-z]+ \d{1,2}, \d{4}))\s*:\s*["“]?/gm,'')
+    .replace(/^.*[•|·-]\s*(Instagram|TikTok|YouTube|Facebook)( (photos?|reels?|videos?|photos and videos))?\s*$/gim,'').replace(/["”]\.?\s*$/gm,'').trim();
+}
+function readPost(text){
+  const out={},body=cleanCaption(text),lines=body.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  if(!bare(body))return out;
+  // "📍 Name, 12 Main St, City, ST" or "Where: Name"
+  const pinLine=lines.find(l=>/📍|🗺|📌/u.test(l))||lines.find(l=>/^(where|location|address|place)\s*:/i.test(bare(l)));
+  if(pinLine){
+    const after=bare((/(?:📍|🗺️?|📌)\s*(.+)/u.exec(pinLine)||[])[1]||pinLine).replace(/^(where|location|address|place)\s*:\s*/i,'');
+    const parts=after.split(/\s*[,|•–—]\s*|\s+-\s+|\s+in\s+(?=\p{Lu})/u).map(x=>x.replace(/^@/,'').replace(/[.!]+$/,'').trim()).filter(Boolean).slice(0,6);
+    const street=parts.findIndex(x=>/^\d+\s+\S/.test(x)),stateAt=parts.findIndex((x,i)=>i&&STATE.test(x));
+    if(street>=0)out.address=parts[street].slice(0,120);
+    const city=stateAt>0?parts[stateAt-1]:street>=0?parts[street+1]:parts.length>1?parts[1]:'';
+    if(city&&city!==parts[street]&&!/\d/.test(city)&&city.length<40)out.city=city;
+    if(street!==0&&parts[0]&&parts[0]!==out.city&&parts[0].length<70)out.name=parts[0];
+    else if(parts.length===1&&parts[0].length<70)out.name=parts[0];
+  }
+  const words=bare(body);
+  const P="((?:the |The )?\\p{Lu}[\\p{L}\\p{N}'’&.-]*(?: (?:(?:of|the|and|on|at|de|la|el|&) )?\\p{Lu}[\\p{L}\\p{N}'’&-]*){0,5})";
+  if(!out.name){
+    const m=new RegExp(`(?:\\b(?:[Aa]t|[Vv]isit|[Vv]isited|[Cc]alled|[Tt]ried|[Tt]rying|[Tt]ry|[Ff]rom|[Ii]nside|to)\\s+)${P}`,'u').exec(words)||new RegExp(`^${P}(?= (?:is|has|serves|just|in) )`,'mu').exec(words);
+    const skip=/^(I|This|The|My|We|You|It|If|Indy|If You|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|There|These|Here|He|She|They)$/;
+    if(m&&!skip.test(m[1])&&m[1].length>2)out.name=m[1].replace(/^the /,'').replace(/[.'’-]+$/,'');
+  }
+  if(!out.city){
+    const known=cities().find(c=>new RegExp(`(^|[^\\p{L}])${c.replace(/[^\p{L}\p{N} ]/gu,'.')}([^\\p{L}]|$)`,'iu').test(words));
+    out.city=known||(/\bin (?:downtown )?(\p{Lu}[\p{L}'’.-]+(?: \p{Lu}[\p{L}'’-]+){0,2})/u.exec(words)||[])[1]?.replace(/[.'’-]+$/,'')||'';
+    if(same(out.city,out.name))out.city='';
+  }
+  const price=/(?:[$€£]\s?\d+(?:[.,]\d\d)?(?:\s?(?:-|–|to)\s?[$€£]?\d+(?:[.,]\d\d)?)?)(?:\s?(?:per person|a person|pp|each|per night|a night))?/i.exec(words);if(price)out.price=price[0].trim();
+  // Count the words of each kind, and the kind with the most wins
+  const kind=KINDWORDS.map(([f,re])=>[f,(body.match(new RegExp(re.source,'gi'))||[]).length]).sort((a,b)=>b[1]-a[1])[0];if(kind[1])out.folder=kind[0];
+  // An emoji often stands where a sentence ends
+  const told=bare((pinLine?body.replace(pinLine,''):body).replace(/([\p{L}\p{N}])\s*[\p{Extended_Pictographic}\uFE0F\u200D\u{1F3FB}-\u{1F3FF}]+(?=\s|$)/gu,'$1.').replace(/([\p{L}\p{N}])[ \t]*\n/gu,'$1.\n'));
+  const good=told.split(/\n+/).filter(l=>l.trim()).join(' ').split(/(?<=[.!?])\s+/).map(x=>x.trim()).map(x=>x[0]?x[0].toUpperCase()+x.slice(1):x).filter(x=>/\p{L}{2}/u.test(x)&&!/\b(follow (me|us|for)|link in bio|save this|tag (a|your)|comment below|dm (me|us)|share this|like and|sponsored|#ad)\b/i.test(x));
+  let sum='';for(const x of good){if(sum&&(sum+' '+x).length>170)break;sum=(sum?sum+' ':'')+x}
+  if(sum.length>180)sum=sum.slice(0,176).replace(/\s+\S*$/,'')+'…';
+  if(sum&&!same(sum,out.name))out.summary=sum;
+  if(!out.name&&sum){const first=good[0].replace(/[.!?]+$/,'');out.name=first.length>50?first.slice(0,47).replace(/\s+\S*$/,'')+'…':first;out.loose=true}
+  return out;
+}
+// Fill only what is still empty
+function useCaption(v){
+  const got=readPost(v.notes||''),bareLink=!bare(cleanCaption(v.notes||''));
+  if(!LIVE)return{...got,bareLink};
+  for(const f of['address','city','price','summary'])if(!v[f]&&got[f])v[f]=got[f];
+  if(!v.name&&got.name)v.name=got.name;
+  if((!v.folder||v.folder==='Unsorted')&&got.folder)v.folder=allFolders().find(f=>same(f,got.folder))||got.folder;
+  return{...got,bareLink};
+}
+// Look the place up on the free map to add its street, city and pin, but only when the name really matches
+async function placeNote(id){
+  const it=item(id);if(!LIVE||!it||hasLoc(it)||!it.name)return;
+  if(!it.city&&!me)return;
+  try{
+    const near=me&&!it.city?{viewbox:[me.lng-1,me.lat+.8,me.lng+1,me.lat-.8].map(n=>n.toFixed(1)).join(),bounded:1}:{};
+    const k=squash(it.name),hit=(await osm({q:[it.name,it.city].filter(Boolean).join(', '),limit:5,...near})).map(toPlace).filter(hasLoc).find(p=>{const n=squash(p.name);return n.length>2&&k.length>2&&(n===k||n.includes(k)||k.includes(n))&&!['boundary','place','highway'].includes(p.cat)});
+    const now=item(id);if(!hit||!now||hasLoc(now)||now.name!==it.name)return;
+    const add={lat:hit.lat,lng:hit.lng};for(const f of['address','city','hours'])if(!now[f]&&hit[f])add[f]=hit[f];
+    saves.put({...now,...add});toast(`Found ${now.name} on the map`);
+  }catch{}
+}
+let capId='';
+const needsName=i=>LIVE&&!!i.link&&!i.summary&&(!!i.auto||/^((Instagram|TikTok|YouTube|Facebook|Rednote|Reddit) (post|reel|video)|Pinterest pin|Link from \S+)$/.test(i.name));
+function askCaption(id){
+  const it=item(id);if(!it)return;capId=id;
+  const insta=/instagram\.com/i.test(it.link||'');
+  $('#capWhy').textContent=`${insta?'Your link is saved. Instagram does not let other websites read a post from its link, so':'Your link is saved, but the link alone does not say which place it is, so'} paste the caption or type the name. MeMo Note fills in the rest.`;
+  $('#capText').value='';$('#capSheet').showModal();$('#capText').focus();
+}
+$('#capForm').addEventListener('submit',e=>{
+  e.preventDefault();const text=$('#capText').value.trim(),it=item(capId);if(!text||!it){$('#capText').focus();return}
+  $('#capSheet').close();if($('#detSheet').open)$('#detSheet').close();
+  const v={...it,notes:text+(it.link&&!text.includes(it.link)?'\n'+it.link:''),name:'',auto:false};
+  // One short line is the name itself
+  if(text.length<60&&!text.includes('\n')&&!/📍|📌|[!?#]/u.test(text)){const[a,...rest]=text.split(',').map(x=>x.trim());v.name=a;if(rest[0]&&!v.city)v.city=rest[0];v.notes=it.notes}
+  else useCaption(v);
+  if(!v.name)v.name=autoName(v);
+  stick(saves.put(v),`Named it ${v.name}`);placeNote(v.id);
+});
 // A save without a name takes one from its text, its link or its city
 function autoName(v){
   const line=v.notes.replace(/https?:\/\/\S+/g,'').split('\n').map(x=>x.trim()).find(Boolean)||v.summary;
   if(line)return line.length>60?line.slice(0,57).trim()+'…':line;
   let host='';try{host=new URL(v.link).hostname.replace(/^(www|m|vm|vt)\./,'')}catch{}
+  if(/instagram\.com\/reels?\//i.test(v.link))return'Instagram reel';
   const app=Object.entries({instagram:'Instagram post',tiktok:'TikTok video','youtu':'YouTube video',facebook:'Facebook post',xiaohongshu:'Rednote post',xhslink:'Rednote post','maps.app.goo':'Google Maps place',pinterest:'Pinterest pin',reddit:'Reddit post'}).find(([k])=>host.includes(k))?.[1];
   return app||(host?`Link from ${host}`:v.address||(v.city?`Spot in ${v.city}`:'Untitled spot'));
+}
+// Show the note on the board, with a little party
+function stick(r,msg){
+  go('saved');
+  requestAnimationFrame(()=>{const n=document.querySelector(`.item[data-open="${CSS.escape(r.id)}"]`);if(!n)return;n.scrollIntoView({block:'center',behavior:CALM?'auto':'smooth'});setTimeout(()=>{const b=n.getBoundingClientRect();burst(b.left+b.width/2,b.top+40)},450)});
+  toast(msg,'View',()=>openDetail(r.id));
 }
 function submitSave(ev){
   ev.preventDefault();
@@ -876,7 +981,9 @@ function submitSave(ev){
 }
 function keep(v,old){
   if(!v.link)v.link=(/https:\/\/\S+/.exec(v.notes)||[])[0]||'';
-  const named=!!v.name;if(!named)v.name=autoName(v);
+  const named=!!v.name,got=old?{}:useCaption(v);
+  if(!old)v.auto=!named&&(got.bareLink||!v.name);
+  if(!v.name)v.name=autoName(v);
   // A corrected address or city makes the old position wrong
   if(old&&(old.address||'')+(old.city||'')!==v.address+v.city&&old.lat===v.lat&&old.lng===v.lng)v.lat=v.lng=null;
   const key=s=>plain(s).replace(/[^\p{L}\p{N}]/gu,'');
@@ -891,7 +998,9 @@ function keep(v,old){
   const r=saves.put({...(old||{createdAt:Date.now()}),...v,id:old?.id||newId()});
   const mineShared=shared.find(s=>s.id===r.id&&s.by===uid);
   if(mineShared)share(r.id,true);
-  if(old)openDetail(r.id);else{go('saved');requestAnimationFrame(()=>{const n=document.querySelector(`.item[data-open="${CSS.escape(r.id)}"]`);if(!n)return;n.scrollIntoView({block:'center',behavior:CALM?'auto':'smooth'});setTimeout(()=>{const b=n.getBoundingClientRect();burst(b.left+b.width/2,b.top+40)},450)});toast(`Saved to ${v.folder}`,'View',()=>openDetail(r.id))}
+  if(old){openDetail(r.id);return}
+  stick(r,`Saved to ${v.folder}`);
+  if(needsName(r))askCaption(r.id);else placeNote(r.id);
 }
 
 /* ---------- map ---------- */
@@ -974,7 +1083,7 @@ const osm=params=>{
 const KINDS={restaurant:'restaurant',food:'restaurant',coffee:'cafe',cafe:'cafe',hotel:'hotel',bar:'bar',gas:'fuel','gas station':'fuel',grocery:'supermarket',groceries:'supermarket',supermarket:'supermarket',museum:'museum',park:'park',pharmacy:'pharmacy',attraction:'attraction',sight:'attraction',atm:'atm',parking:'parking'};
 function toPlace(x){
   const a=x.address||{};
-  return{name:str(x.name)||str(x.display_name).split(',')[0],address:[a.house_number,a.road].filter(Boolean).join(' '),city:str(a.city||a.town||a.village||a.hamlet||a.municipality||a.suburb),hours:str(x.extratags?.opening_hours),lat:+x.lat,lng:+x.lon,cat:x.category,type:str(x.type).replace(/_/g,' ')};
+  return{name:str(x.name)||str(x.display_name).split(',')[0],address:a.road?[a.house_number,a.road].filter(Boolean).join(' '):'',city:str(a.city||a.town||a.village||a.hamlet||a.municipality||a.suburb),hours:str(x.extratags?.opening_hours),lat:+x.lat,lng:+x.lon,cat:x.category,type:str(x.type).replace(/_/g,' ')};
 }
 // The map service only knows real names, so fix joined and misspelled ones first ("tacobell", "starbuks")
 const CHAINS="Taco Bell|McDonald's|Burger King|Wendy's|Starbucks|Dunkin'|Subway|Chipotle|Chick-fil-A|KFC|Pizza Hut|Domino's|Papa Johns|Little Caesars|Five Guys|Shake Shack|In-N-Out|Whataburger|Culver's|Steak 'n Shake|White Castle|Arby's|Sonic|Dairy Queen|Jimmy John's|Jersey Mike's|Panera Bread|Panda Express|Popeyes|Raising Cane's|Zaxby's|Wingstop|Buffalo Wild Wings|Applebee's|Chili's|Olive Garden|Red Lobster|Texas Roadhouse|Outback Steakhouse|LongHorn Steakhouse|Cracker Barrel|Cheesecake Factory|Red Robin|Waffle House|IHOP|Denny's|Bob Evans|First Watch|Noodles & Company|Qdoba|Del Taco|Krispy Kreme|Tim Hortons|Cold Stone Creamery|Baskin-Robbins|Ben & Jerry's|Crumbl|Insomnia Cookies|Walmart|Target|Costco|Sam's Club|Kroger|Meijer|Aldi|Trader Joe's|Whole Foods Market|Walgreens|CVS|Best Buy|IKEA|Home Depot|Lowe's|Dollar General|Dollar Tree|Shell|Speedway|Circle K|7-Eleven|Wawa|Sheetz|QuikTrip|Marriott|Hilton|Hyatt|Holiday Inn|Hampton Inn|Best Western|Motel 6|Super 8|Planet Fitness|AMC|Regal|Top Golf|Dave & Buster's".split('|');
@@ -1777,7 +1886,7 @@ const ACT={
   hush:d=>{hushed[d.hush]=item(d.hush)?.endsAt;try{localStorage.setItem('memonote-hushed',JSON.stringify(hushed))}catch{}renderAlerts()},
   share:(d,t)=>{t.disabled=true;share(d.share)},
   ...POLL,
-  hit:d=>hit(d.hit),cat:d=>findNear(d.cat),
+  caption:d=>askCaption(d.caption),hit:d=>hit(d.hit),cat:d=>findNear(d.cat),
   vote:d=>vote(d.vote),
   unshare:d=>unshare(d.unshare),
   copy:d=>{const{by,at,id,...rest}=shared.find(x=>x.id===d.copy);saves.put({...rest,folder:rest.folder||'Unsorted',id:newId(),from:id,createdAt:Date.now()});toast('Added to your saves')},
@@ -1800,7 +1909,7 @@ const ACT={
   drop:d=>{const[a,b]=d.drop.split(',');editPlan(p=>p.days[a].stops.splice(b,1))},
   copyplan:(d,t)=>navigator.clipboard?.writeText(planText(plans.rows.find(p=>p.id===planId))).then(()=>toast('Plan copied. Paste it into any message.'),()=>toast('Your browser blocked copying.'))
 };
-const IDS={swipeBtn:openDeck,again:openDeckAgain,fab:()=>openAdd(),meBtn:showMe,helpBtn:openHelp,askai:aiSearch,recBtn:recommend,tryEx:addExamples,swapEx:addExamples,locBtn:locate,extractBtn:extract,quickBtn:quickPlan,shotBtn:()=>$('#shotFile').click(),shotX:()=>setShot(null),
+const IDS={installBtn:install,swipeBtn:openDeck,again:openDeckAgain,fab:()=>openAdd(),meBtn:showMe,helpBtn:openHelp,askai:aiSearch,recBtn:recommend,tryEx:addExamples,swapEx:addExamples,locBtn:locate,extractBtn:extract,quickBtn:quickPlan,shotBtn:()=>$('#shotFile').click(),shotX:()=>setShot(null),
   startOver:()=>{draft=null;openAdd()},renameBtn:()=>{$('#newFolder').value=folder;$('#nameSheet').showModal();$('#newFolder').select()}};
 const SEL='button,'+Object.keys(ACT).map(k=>`a[data-${k}]`).join();
 document.addEventListener('click',e=>{
@@ -1923,11 +2032,18 @@ function putExamples(list){
 const dropBooking=()=>saves.rows.filter(i=>i.example&&/^Example booking at /.test(i.name)).forEach(i=>saves.del(i.id));
 
 /* ---------- shares from other apps ---------- */
+// Installing is what puts MeMo Note in the share menu of Android and Windows
+let installer=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e});
+addEventListener('appinstalled',()=>{installer=null;toast('Installed. Look for MeMo Note when you press Share.')});
+async function install(){const i=installer;if(!i)return;$('#helpSheet').close();i.prompt();await i.userChoice.catch(()=>{});installer=null}
 function openHelp(){
   const url=location.origin+location.pathname,ios=/iPhone|iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),android=/Android/.test(navigator.userAgent);
-  const A=`<h3>On Android</h3><ol><li>Open this page in Chrome.</li><li>Open Chrome's menu and choose “Add to Home screen”, then “Install”.</li><li>In Instagram or any other app, tap Share, then the option for more apps, and pick MeMo Note.</li></ol>`;
+  const go1=installer?'<li>Press the Install button below.</li>':'';
+  const W=`<h3>On a Windows computer</h3><ol>${go1||'<li>Open this page in Chrome or Edge.</li><li>Open the browser menu, find “Install page as app” or “Install MeMo Note”, and press Install.</li>'}<li>In an app with a Windows Share button, press Share and pick MeMo Note.</li></ol><p class="meta">Some websites, such as Instagram, show their own share menu instead. There, choose “Copy link” and paste it into the box at the top of MeMo Note.</p>`;
+  const A=`<h3>On Android</h3><ol>${go1||"<li>Open this page in Chrome.</li><li>Open Chrome's menu and choose “Add to Home screen”, then “Install”.</li>"}<li>In Instagram or any other app, tap Share, then the option for more apps, and pick MeMo Note.</li></ol>`;
   const I=`<h3>On iPhone</h3><p class="meta">Apple does not list web apps in the share menu, so you make a small shortcut once.</p><ol><li>Open the Shortcuts app and tap +.</li><li>Add the action “URL Encode”. Set what it encodes to “Shortcut Input”.</li><li>Add the action “Open URLs”. Paste the address below, then add “URL Encoded Text” right after it.</li><li>In the shortcut's details, turn on “Show in Share Sheet”. Name it MeMo Note.</li><li>In Instagram or any other app, tap Share, then the option for more apps, and pick MeMo Note.</li></ol><input id="shareUrl" readonly aria-label="Address for the shortcut" value="${esc(url)}?text="><button id="copyUrl" style="margin-top:8px">Copy address</button>`;
-  $('#help').innerHTML=`<h2 id="helpTitle">Share to MeMo Note</h2>${ios?I:android?A:I+A}<div class="row"><button class="ghost" data-close>Close</button></div>`;
+  $('#help').innerHTML=`<h2 id="helpTitle">Share to MeMo Note</h2>${installer?'<button class="pri" id="installBtn" style="margin-top:10px">Install MeMo Note</button>':''}${ios?I:android?A:/Windows/.test(navigator.userAgent)?W+A+I:I+A+W}<div class="row"><button class="ghost" data-close>Close</button></div>`;
   $('#copyUrl')?.addEventListener('click',()=>navigator.clipboard?.writeText(url+'?text=').then(()=>toast('Address copied'),()=>$('#shareUrl').select()));
   $('#helpSheet').showModal();
 }
@@ -1938,11 +2054,9 @@ function takeShare(){
   if(!title&&!text&&!url)return;
   try{history.replaceState(null,'',location.pathname+location.hash)}catch{}
   const link=safeUrl(url)||(/https:\/\/\S+/.exec(text)||[])[0]||'';
-  const paste=uniq([title,text,text.includes(url)?'':url]).join('\n');
-  // Keep an unfinished draft safe while the shared post is open
-  const kept=draft;
-  openAdd(null,{...Object.fromEntries(FIELDS.map(f=>[f,''])),name:title&&!/^https?:|^(instagram|tiktok|youtube)$/i.test(title)?title.slice(0,120):'',link,warn:'24',paste});
-  useMapsLink();draft=kept;
+  const clean=title&&!GENERIC.test(title)&&!/^https?:/.test(title)&&!text.includes(title.replace(/(…|\.{3})$/,'').trim())?title:'';
+  // Saved right away, so sharing is one tap. The note can still be changed.
+  keepText([clean,text,link&&!text.includes(link)?link:''].filter(Boolean).join('\n'));
 }
 
 /* ---------- start ---------- */
