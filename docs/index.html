@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>MeMo Note</title>
-<meta name="claude:search" content="MeMo Note, a travel-saving app: paste a post, link or screenshot of a restaurant, hotel, event or activity and it becomes a colorful paper note on a bright blue board. Drag notes into folders, stamp the places you have been, swipe through a deck to pick where to go, see pins on a map, get directions, get warned before events end, drag stops between the days of a trip plan, and share notes with friends for voting.">
+<meta name="claude:search" content="MeMo Note, a travel-saving app with a spinning 3D globe made of colorful paper notes on a bright blue page. One box searches places near you, finds your saves, or keeps a pasted link as a note. Drag notes into folders, stamp the places you have been, swipe through a deck to pick where to go, see pins on a map, get warned before events end, plan trips by day, and vote with friends.">
 <meta name="description" content="Save places from social media as notes, see them on a map, plan trips and vote with friends on where to go.">
 <meta property="og:title" content="MeMo Note">
 <meta property="og:description" content="Save places, plan trips and vote with friends on where to go.">
@@ -61,6 +61,9 @@ header h1{font-size:clamp(20px,2.4vw,28px);white-space:nowrap}
 main{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 16px calc(var(--dock) + 30px)}
 .view{animation:enter .4s cubic-bezier(.2,.9,.3,1)}
 @keyframes enter{from{opacity:0;transform:translateY(22px)}}
+[data-turn="1"] .view{animation-name:fromright}[data-turn="-1"] .view{animation-name:fromleft}
+@keyframes fromright{from{opacity:0;transform:translateX(12vw) rotate(2deg)}}
+@keyframes fromleft{from{opacity:0;transform:translateX(-12vw) rotate(-2deg)}}
 
 /* Floating dock */
 nav{position:fixed;z-index:6;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:grid;grid-template-columns:repeat(2,minmax(0,76px)) 72px repeat(2,minmax(0,76px));align-items:center;width:min(392px,calc(100% - 20px));background:var(--night);color:#fff;border-radius:99px;padding:6px 8px;box-shadow:0 14px 34px #0007,inset 0 0 0 1px #ffffff26;transition:transform .35s cubic-bezier(.3,1.2,.4,1)}
@@ -92,9 +95,33 @@ nav #fab svg{width:32px;height:32px;stroke-width:3}
 .alert b{display:block;font-size:17px}
 .alert.calm{background:color-mix(in srgb,currentColor 12%,transparent);color:inherit}
 
-#quick{display:flex;gap:8px;margin:4px 0 12px;background:#fff;border-radius:99px;padding:6px;box-shadow:0 10px 26px #0003}
-#quick input{background:none;color:var(--night);font-size:17px;color-scheme:light}
-#quick button{flex:none}
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center;min-height:min(62vh,520px);margin-bottom:10px;z-index:3}
+.hero h2{font-size:clamp(44px,7.4vw,104px);line-height:.98;letter-spacing:-.05em;margin-bottom:22px}
+.hero h2 span{display:inline-block;transition:transform .35s var(--spring);animation:hop .7s var(--spring) backwards;animation-delay:calc(var(--i)*35ms)}
+.hero h2 span:hover{transform:translateY(-14px) rotate(-8deg)}
+.hero h2 b{white-space:nowrap;font-weight:inherit}
+@keyframes hop{from{transform:translateY(70px) rotate(14deg);opacity:0}}
+.hero-text{position:relative;z-index:2}
+#globe,#ball{position:absolute;right:-3%;top:50%;width:min(54%,640px);aspect-ratio:1;transform:translateY(-50%);pointer-events:none}
+#ball{pointer-events:auto;clip-path:circle(43%);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+#ball.held{cursor:grabbing}#ball.point{cursor:pointer}
+body[data-view=map] #srch{display:none}
+#qGo{flex:none}
+#cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.hero #srch{max-width:600px}
+.hero #q{min-height:64px;height:64px;font-size:19px;box-shadow:0 18px 40px -12px #0009}
+.hero #srch button.pri{height:64px;padding-inline:26px}
+#srch{position:relative;z-index:5}
+#hits{position:absolute;left:0;right:0;top:calc(100% + 8px);background:#fff;color:var(--night);color-scheme:light;border-radius:24px;padding:8px;box-shadow:0 26px 60px -10px #000b;display:grid;gap:2px;animation:enter .22s cubic-bezier(.2,.9,.3,1);max-height:min(52vh,400px);overflow-y:auto}
+#hits :is(button,a){width:100%;display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:center;text-align:left;text-decoration:none;border-radius:16px;padding:9px 12px;background:none;font-weight:600}
+#hits :is(button,a):is(:hover,:focus-visible){background:#e8ecff;outline:none}
+#hits .best{background:var(--sun)}
+#hits .best:is(:hover,:focus-visible){background:#ffc400}
+#hits svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#hits i{width:28px;height:28px;border-radius:5px 5px 10px 5px;display:grid;place-items:center}
+#hits i svg{width:18px;height:18px}
+#hits small{display:block;font-size:13px;font-weight:500;opacity:.8}
+.bit{position:fixed;z-index:80;width:14px;height:14px;border-radius:2px 2px 6px 2px;pointer-events:none;left:0;top:0}
 .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
 .tools .meta{flex:1 0 auto}
 .tools select{width:auto;flex:0 1 170px;padding-inline:12px;font-size:15px;border-radius:99px;height:44px;min-height:0;background:var(--deep);color:#fff}
@@ -275,6 +302,12 @@ details[open]{padding-bottom:14px}
   #status{order:0;max-width:38%}
   #srch{order:1}
   body:not([data-view=saved]) #srch{display:none}
+  .hero{display:block;min-height:0;padding-bottom:300px;margin:6px -16px 0;padding-inline:16px;overflow:clip;overflow-clip-margin:0px}
+  .hero h2{font-size:clamp(42px,13.5vw,60px);margin:8px 0 16px}
+  .hero #q,.hero #srch button.pri{height:56px;min-height:56px}
+  .hero #srch button.pri{padding-inline:20px}
+  #cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding:2px 16px}#cats>*{flex:none}
+  #globe,#ball{width:min(128vw,560px);right:auto;left:50%;top:auto;bottom:-190px;transform:translateX(-50%)}
   .alert{flex-wrap:nowrap;padding:10px 14px}
   .alert>div{flex:1}
   .alert button{padding-inline:14px}
@@ -282,7 +315,8 @@ details[open]{padding-bottom:14px}
 @media(min-width:900px){
   header{padding:16px 28px 12px;flex-wrap:nowrap}
   .top{flex:none}
-  #srch{flex:1;max-width:560px;margin-inline:auto}
+  header #srch{flex:1;max-width:560px;margin-inline:auto}
+  #status{margin-left:auto}
   main{padding-inline:28px}
   #drops{bottom:20px}
   dialog{margin:auto;border-radius:30px}
@@ -303,8 +337,10 @@ details[open]{padding-bottom:14px}
     <h1>MeMo Note</h1>
   </div>
   <form id="srch" role="search">
-    <input id="q" type="search" placeholder="Search tacos, rooftop, museum…" aria-label="Search your saves" autocomplete="off">
+    <input id="q" type="search" placeholder="Taco Bell, museum, or paste a link" aria-label="Search places and your notes, or paste a link" autocomplete="off" enterkeyhint="search">
+    <button class="pri" id="qGo">Search</button>
     <button id="askai" type="button" title="Search by meaning, such as “date night”" hidden>AI search</button>
+    <div id="hits" hidden></div>
   </form>
   <div id="status" role="status">Connecting…</div>
 </header>
@@ -314,7 +350,15 @@ details[open]{padding-bottom:14px}
   <div id="alerts"></div>
 
   <section class="view" id="v-saved">
-    <form id="quick"><input id="quickText" aria-label="Paste a link or type a place" placeholder="Paste a link or type a place" autocomplete="off"><button class="pri">Stick it</button></form>
+    <div class="hero" id="hero">
+      <canvas id="globe" role="img" aria-label="A globe made of paper notes, with a flag on every place you saved. Your places are also listed below and on the Map tab."></canvas>
+      <div id="ball"></div>
+      <div class="hero-text">
+        <h2 id="big" aria-label="Where to next?"></h2>
+        <div id="heroSlot"></div>
+        <div id="cats" role="group" aria-label="Find near me"></div>
+      </div>
+    </div>
     <div id="aiNote"></div>
     <div class="chips" id="folders" role="group" aria-label="Folders"></div>
     <div id="tools" class="tools" hidden>
@@ -670,7 +714,7 @@ function renderSaved(){
   $('#count').textContent=list.length===all.length?plural(all.length,'save'):`${list.length} of ${all.length}`;
   const html=!all.length?(syncing?'<p class="meta">Loading your saves…</p>':`<div class="empty">
       <div class="fan" aria-hidden="true">${Object.keys(FOLDERS).map((f,i)=>`<i style="--n:${i-1.5};background:${colorFor(f)}">${glyph(f)}</i>`).join('')}</div>
-      <h2>Your board is empty</h2><p>Saw a restaurant on TikTok or a hotel on Instagram? Save it here so you can find it when you travel.</p>
+      <h3>Your board is empty</h3><p>Saw a restaurant on TikTok or a hotel on Instagram? Save it here so you can find it when you travel.</p>
       <div class="row tight" style="justify-content:center"><button class="pri" data-add>Save your first spot</button>${LIVE||sample?`<button class="ghost" id="tryEx">${LIVE?'Add examples near me':'Add examples from my city'}</button>`:''}</div></div>`)
     :list.length?list.map(card).join('')
     :`<div class="empty"><h3>No saves match${q?` “${esc(q)}”`:' this filter'}</h3><p>${sample&&q&&!aiHits?'AI search can look by meaning, such as “date night” or “rainy day”.':'Try fewer words or another folder.'}</p><div class="row tight" style="justify-content:center">${sample&&q&&!aiHits?'<button class="pri" data-aisearch>Try AI search</button>':''}<button class="ghost" data-clear>Clear filters</button></div></div>`;
@@ -847,7 +891,7 @@ function keep(v,old){
   const r=saves.put({...(old||{createdAt:Date.now()}),...v,id:old?.id||newId()});
   const mineShared=shared.find(s=>s.id===r.id&&s.by===uid);
   if(mineShared)share(r.id,true);
-  if(old)openDetail(r.id);else{go('saved');toast(`Saved to ${v.folder}`,'View',()=>openDetail(r.id))}
+  if(old)openDetail(r.id);else{go('saved');requestAnimationFrame(()=>{const n=document.querySelector(`.item[data-open="${CSS.escape(r.id)}"]`);if(!n)return;n.scrollIntoView({block:'center',behavior:CALM?'auto':'smooth'});setTimeout(()=>{const b=n.getBoundingClientRect();burst(b.left+b.width/2,b.top+40)},450)});toast(`Saved to ${v.folder}`,'View',()=>openDetail(r.id))}
 }
 
 /* ---------- map ---------- */
@@ -880,8 +924,9 @@ async function drawLive(pts){
   (near.list||[]).forEach((p,i)=>marks['near:'+i]=add(p,'#ff5a3c',()=>openPlace(i),500));
   const key=near.list?.length?'near'+near.at:`${mapCity}|${mapFolder}|${pts.length}`;
   if(key===fitted)return;fitted=key;
-  const show=near.list?.length?[...near.list.slice(0,8),...(me?[me]:[])]:pts;
-  if(show.length)lmap.fitBounds(show.map(p=>[p.lat,p.lng]),{padding:[45,45],maxZoom:15});
+  const show=near.far&&near.list?.length?near.list.filter(p=>km(near.list[0],p)<60):near.list?.length?[...near.list.slice(0,8),...(me?[me]:[])]:pts;
+  // Fly down to the places instead of jumping there
+  if(show.length)lmap[CALM?'fitBounds':'flyToBounds'](show.map(p=>[p.lat,p.lng]),{padding:[45,45],maxZoom:15,duration:1.1});
   else if(me)lmap.setView([me.lat,me.lng],14);
 }
 function findMe(){
@@ -895,6 +940,7 @@ function setMe(p){
   if(meLayer)drawMe();
   if(route?.line&&view==='map'){followRoute();renderRoute()}
   if(first&&view==='map'&&!route)drawMap();
+  if(first)drawHero();
 }
 function drawMe(){
   meLayer.clearLayers();
@@ -930,15 +976,34 @@ function toPlace(x){
   const a=x.address||{};
   return{name:str(x.name)||str(x.display_name).split(',')[0],address:[a.house_number,a.road].filter(Boolean).join(' '),city:str(a.city||a.town||a.village||a.hamlet||a.municipality||a.suburb),hours:str(x.extratags?.opening_hours),lat:+x.lat,lng:+x.lon,cat:x.category,type:str(x.type).replace(/_/g,' ')};
 }
-async function searchNear(q){
+// The map service only knows real names, so fix joined and misspelled ones first ("tacobell", "starbuks")
+const CHAINS="Taco Bell|McDonald's|Burger King|Wendy's|Starbucks|Dunkin'|Subway|Chipotle|Chick-fil-A|KFC|Pizza Hut|Domino's|Papa Johns|Little Caesars|Five Guys|Shake Shack|In-N-Out|Whataburger|Culver's|Steak 'n Shake|White Castle|Arby's|Sonic|Dairy Queen|Jimmy John's|Jersey Mike's|Panera Bread|Panda Express|Popeyes|Raising Cane's|Zaxby's|Wingstop|Buffalo Wild Wings|Applebee's|Chili's|Olive Garden|Red Lobster|Texas Roadhouse|Outback Steakhouse|LongHorn Steakhouse|Cracker Barrel|Cheesecake Factory|Red Robin|Waffle House|IHOP|Denny's|Bob Evans|First Watch|Noodles & Company|Qdoba|Del Taco|Krispy Kreme|Tim Hortons|Cold Stone Creamery|Baskin-Robbins|Ben & Jerry's|Crumbl|Insomnia Cookies|Walmart|Target|Costco|Sam's Club|Kroger|Meijer|Aldi|Trader Joe's|Whole Foods Market|Walgreens|CVS|Best Buy|IKEA|Home Depot|Lowe's|Dollar General|Dollar Tree|Shell|Speedway|Circle K|7-Eleven|Wawa|Sheetz|QuikTrip|Marriott|Hilton|Hyatt|Holiday Inn|Hampton Inn|Best Western|Motel 6|Super 8|Planet Fitness|AMC|Regal|Top Golf|Dave & Buster's".split('|');
+const squash=t=>plain(t).replace(/[^a-z0-9]/g,'');
+function typos(a,b){
+  let row=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(next[j-1]+1,row[j]+1,row[j-1]+(a[i-1]!==b[j-1]));row=next}
+  return row[b.length];
+}
+function fixName(q){
+  q=q.replace(/\s+(near|by|around)\s+me$|\s+nearby$/i,'').trim();
+  const k=squash(q);if(KINDS[q.toLowerCase()])return q;
+  const hit=CHAINS.find(c=>squash(c)===k)||(k.length>4&&CHAINS.find(c=>squash(c)[0]===k[0]&&typos(squash(c),k)<=(k.length>8?2:1)));
+  if(hit)return hit;
+  const two=/^([a-z]{3,})(bell|king|house|shop|park|coffee|cafe|pizza|burgers?|museum|hotel|center|beach|grill|bar|market|gardens?|theat(?:er|re)|zoo|mall|stadium|bakery)$/i.exec(q);
+  return two&&!CHAINS.some(c=>same(c,q))?`${two[1]} ${two[2]}`:q;
+}
+const inTime=(job,ms)=>Promise.race([job,new Promise((_,no)=>setTimeout(()=>no({code:3}),ms))]);
+async function searchNear(typed){
+  const q=fixName(typed);$('#near').value=q;
   if(route)endRoute();
   near={q,busy:true};fitted='';renderNear();
-  if(!me){try{await loadLeaflet();await findMe();say('')}catch(e){
+  if(!me){try{await loadLeaflet();say('If your browser asks for your location, press Allow.');await inTime(findMe(),20000);say('')}catch(e){
+    if(near.q!==q)return;
     const c=lmap?.getCenter();
-    if(!c||lmap.getZoom()<8){near={q,err:whereError(e)};renderNear();return}
+    if(!c||lmap.getZoom()<8){say('');await searchAnywhere(q,whereError(e));return}
     say('Searching the middle of the map, because your location is off.');
   }}
-  const c=me||lmap.getCenter(),one=q.toLowerCase().replace(/([^s])s$/,'$1'),kind=KINDS[q.toLowerCase()]||KINDS[one];
+  const c=me||lmap.getCenter(),one=q.toLowerCase().replace(/([^s'])s$/,'$1'),kind=KINDS[q.toLowerCase()]||KINDS[one];
   // The service returns at most 40 results in no order of distance, so search a small area first and widen it
   const plan=kind?[[`[${kind}]`,.015],[`[${kind}]`,.05],[`[${kind}]`,.2]]:[.05,.2,.8].flatMap(d=>(one===q.toLowerCase()?[q]:[q,one]).map(t=>[t,d]));
   // "vegan tacos" may match no name at all, so end by trying the last word alone
@@ -956,12 +1021,22 @@ async function searchNear(q){
     }
     const seen=[];
     for(const p of list.map(p=>({...p,k:km(c,p)})).sort((a,b)=>a.k-b.k))if(!seen.some(s=>same(s.name,p.name)&&km(s,p)<.05))seen.push(p);
+    if(!seen.length){await searchAnywhere(q,'');return}
     near={q,list:seen.slice(0,20),at:Date.now(),loose:works===last&&last!==one?last:''};
   }catch{near={q,err:'The search did not work. Try again in a minute.'}}
   renderNear();if(view==='map')drawMap();
 }
+// Nothing close by, or no location: look for the same words anywhere, so "Eiffel Tower" or "pizza Chicago" works
+async function searchAnywhere(q,why){
+  try{
+    const list=(await osm({q,limit:8})).map(toPlace).filter(hasLoc).map(p=>({...p,k:me?km(me,p):NaN}));
+    if(near.q!==q)return;
+    near=list.length||!why?{q,list,far:true,why,at:Date.now()}:{q,err:why};
+  }catch{near={q,err:'The search did not work. Try again in a minute.'}}
+  renderNear();if(view==='map')drawMap();
+}
 function renderNear(){
-  draw($('#nearOut'),!near.q?'':`<div class="card">${near.busy?`<p>${spin('Looking near you…')}</p>`:near.err?`<p class="err">${esc(near.err)}</p>`:near.list.length?`<h3 style="margin-bottom:10px">${esc(near.q)} nearby</h3>${near.loose?`<p class="note">No exact match, so these match “${esc(near.loose)}”.</p>`:''}${near.list.slice(0,near.all?20:5).map((p,i)=>`<div class="place" data-mark="near:${i}"><div><b>${esc(p.name)}</b><div class="meta">${esc([isFinite(p.k)?dist(p.k)+' away':'',p.address||p.type].filter(Boolean).join(' · '))}</div></div><button data-waynear="${i}">Directions</button><button class="ghost" data-place="${i}">Save</button></div>`).join('')}${!near.all&&near.list.length>5?`<button class="ghost" data-moreplaces>Show ${near.list.length-5} more</button>`:''}`:`<p>Nothing called “${esc(near.q)}” was found nearby. Try fewer words, or move the map and search again.</p>`}
+  draw($('#nearOut'),!near.q?'':`<div class="card">${near.busy?`<p>${spin('Looking near you…')}</p>`:near.err?`<p class="err">${esc(near.err)}</p>`:near.list.length?`<h3 style="margin-bottom:10px">${esc(near.q)}${near.far?'':' nearby'}</h3>${near.far?`<p class="note">${near.why?'Your location is off, so these can be from anywhere. Allow location for this site, or type a city after the name.':'Nothing close to you, so this is from anywhere.'}</p>`:''}${near.loose?`<p class="note">No exact match, so these match “${esc(near.loose)}”.</p>`:''}${near.list.slice(0,near.all?20:5).map((p,i)=>`<div class="place" data-mark="near:${i}"><div><b>${esc(p.name)}</b><div class="meta">${esc([isFinite(p.k)?dist(p.k)+' away':'',[p.address||p.type,near.far?p.city:''].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</div></div><button data-waynear="${i}">Directions</button><button class="ghost" data-place="${i}">Save</button></div>`).join('')}${!near.all&&near.list.length>5?`<button class="ghost" data-moreplaces>Show ${near.list.length-5} more</button>`:''}`:`<p>Nothing called “${esc(near.q)}” was found. Check the spelling or try fewer words.</p>`}
     <div class="row tight"><button class="ghost" data-nonear>Clear search</button></div></div>`);
 }
 /* ---------- directions on our own map ---------- */
@@ -1413,6 +1488,7 @@ addEventListener('resize',moveBlob);
 const VIEWS=['saved','map','plan','shared'];
 function go(v){
   if(!VIEWS.includes(v))v='saved';
+  document.body.dataset.turn=v===view?0:VIEWS.indexOf(v)>VIEWS.indexOf(view)?1:-1;
   if(v!==view)$('main').scrollTop=0;
   view=v;
   for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;
@@ -1423,13 +1499,14 @@ function go(v){
 }
 function render(){
   renderAlerts();$('#askai').hidden=!sample;
+  drawHero();
   if(view==='saved')renderSaved();
   if(view==='map')drawMap();
   watchMe();$('#shareTip').hidden=!LIVE;
   if(view==='plan')renderPlan();
   if(view==='shared')renderShared();
 }
-function clearFilters(){aiHits=null;folder='All';$('#q').value='';$('#show').value='all';renderSaved()}
+function clearFilters(){$('#hits').hidden=true;aiHits=null;folder='All';$('#q').value='';$('#show').value='all';renderSaved()}
 
 /* ---------- dragging notes and stops ---------- */
 // A mouse drags after a small move, a finger after holding a note for a moment (so scrolling still works).
@@ -1439,7 +1516,7 @@ function dropNote(id,to){
   const it=item(id);if(!it)return;
   const[kind,v]=[to.slice(0,to.indexOf(':')),to.slice(to.indexOf(':')+1)];
   if(kind==='folder'&&!same(it.folder,v)){saves.put({...it,folder:v});toast(`Moved to ${v}`,'Undo',()=>saves.put({...item(id),folder:it.folder}))}
-  if(v==='been'&&!it.visited){stamped=id;saves.put({...it,visited:true});toast('Stamped! How was it?','Rate it',()=>openDetail(id))}
+  if(v==='been'&&!it.visited){stamped=id;const b=document.querySelector(`.item[data-open="${CSS.escape(id)}"]`)?.getBoundingClientRect();if(b)burst(b.left+b.width/2,b.top+60);saves.put({...it,visited:true});toast('Stamped! How was it?','Rate it',()=>openDetail(id))}
   if(v==='bin')remove(id);
 }
 function lift(e){
@@ -1531,6 +1608,157 @@ $('#deck').addEventListener('pointermove',e=>{if(grab)pull(e.clientX-grab.x)});
 for(const t of['pointerup','pointercancel'])$('#deck').addEventListener(t,e=>{if(!grab)return;const{n,x}=grab,d=e.clientX-x;n.classList.remove('held');if(t==='pointerup'&&Math.abs(d)>90)fling(Math.sign(d));else pull(0);grab=null});
 $('#deckSheet').addEventListener('keydown',e=>{if(e.key==='ArrowRight')fling(1);if(e.key==='ArrowLeft')fling(-1)});
 
+/* ---------- one box for everything ---------- */
+const MAG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>',PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v10l-6 6H4zM20 14h-6v6M9 11h6M12 8v6"/></svg>';
+const isLink=t=>/https?:\/\/\S+/i.test(t);
+function drawHits(){
+  const q=$('#q').value.trim(),box=$('#hits');
+  if(!q||document.activeElement!==$('#q')&&!box.contains(document.activeElement)){box.hidden=true;return}
+  const w=plain(q).split(/\s+/),mine=isLink(q)?[]:saves.rows.map(i=>[score(i,w),i]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,4).map(x=>x[1]),name=fixName(q);
+  const keep=best=>`<button type="button" class="${best?'best':''}" data-hit="keep">${PLUS}<span>${isLink(q)?'Save this link as a note':`Save “${esc(q)}” as a note`}</span></button>`;
+  draw(box,(isLink(q)?keep(true):(LIVE?`<button type="button" class="best" data-hit="near">${MAG}<span>Find “${esc(name)}” near me<small>Shows them on the map with directions</small></span></button>`
+      :`<a class="best" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name)}" target="_blank" rel="noopener">${MAG}<span>Find “${esc(name)}” on Google Maps</span></a>`)
+    +mine.map(i=>`<button type="button" data-open="${esc(i.id)}"><i style="background:${colorFor(i.folder)}">${glyph(i.folder)}</i><span>${esc(i.name)}<small>In your notes${i.city?', '+esc(i.city):''}</small></span></button>`).join('')+keep(false)));
+  box.hidden=false;
+}
+function clearBox(){$('#q').value='';$('#q').blur();$('#hits').hidden=true}
+function keepText(text){
+  const blank=Object.fromEntries(FIELDS.map(f=>[f,'']));
+  if(sample){openAdd(null,{...blank,warn:'24',paste:text});extract();return}
+  const m=fromMapsLink(text),link=m?.link||(/https:\/\/\S+/.exec(text)||[])[0]||'';
+  const row={...blank,name:m?.name||'',folder:folder==='All'?'Unsorted':folder,endsAt:'',warn:24,link,notes:text,lat:m?.lat??null,lng:m?.lng??null};
+  delete row.ends;delete row.id;keep(row);
+}
+function findNear(q){
+  clearBox();const show=()=>{go('map');searchNear(q)};
+  if(view==='saved'&&!CALM)dive(show);else show();
+}
+function hit(kind){const q=$('#q').value.trim();if(!q)return;if(kind==='near')findNear(q);else{clearBox();keepText(q)}}
+$('#q').addEventListener('focus',drawHits);
+$('#srch').addEventListener('focusout',e=>{if(!$('#srch').contains(e.relatedTarget))setTimeout(()=>{if(!$('#srch').contains(document.activeElement))$('#hits').hidden=true},150)});
+$('#srch').addEventListener('keydown',e=>{
+  if(e.key==='Escape'){$('#hits').hidden=true;return}
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp'||$('#hits').hidden)return;
+  e.preventDefault();const all=[$('#q'),...$('#hits').children];
+  all[(all.indexOf(document.activeElement)+(e.key==='ArrowDown'?1:-1)+all.length)%all.length].focus();
+});
+const CATS={Coffee:'coffee',Restaurants:'restaurant',Hotels:'hotel',Museums:'museum',Parks:'park'};
+$('#cats').innerHTML=LIVE?Object.keys(CATS).map(c=>`<button data-cat="${CATS[c]}">${c}</button>`).join(''):'';
+{let i=0;$('#big').innerHTML='Where to next?'.split(' ').map(w=>`<b aria-hidden="true">${[...w].map(c=>`<span style="--i:${i++}">${c}</span>`).join('')}</b>`).join(' ')}
+
+// A burst of paper bits, for stamps and new notes
+function burst(x,y){
+  if(CALM)return;
+  const colors=[...Object.values(FOLDERS),'#ff5a3c','#fff'];
+  for(let i=0;i<26;i++){
+    const b=document.createElement('i'),a=Math.random()*6.283,d=70+Math.random()*190;b.className='bit';b.style.background=colors[i%colors.length];document.body.append(b);
+    b.animate([{transform:`translate(${x}px,${y}px) scale(.3)`},{transform:`translate(${x+Math.cos(a)*d}px,${y+Math.sin(a)*d-70}px) rotate(${Math.random()*500}deg) scale(1.2)`,offset:.35,easing:'ease-in'},{transform:`translate(${x+Math.cos(a)*d*1.3}px,${y+Math.sin(a)*d+260}px) rotate(${Math.random()*1200}deg) scale(.8)`,opacity:0}],{duration:1100+Math.random()*700,easing:'cubic-bezier(.1,.8,.3,1)'}).finished.finally(()=>b.remove());
+  }
+}
+
+/* ---------- the paper globe ---------- */
+// One bit per spot on a grid of the Earth, 1 for land. Made from Natural Earth's public domain map.
+const LAND='AAAAAAAAAAAAAAAAAgAAAAAAAAAAAAIAAAAAAAAAAADAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAIABAAAAAAAAAAIAAAAcAAAAAAAAAAEAAAAAHgAAAAAAAAAABAAAAOADAAAAAAAAwAEBAAAA8AMAAAAAAACBBwAAAACAPwAA8AAAAPD8AAAAAADgHwAA+AAAAPD/AQAAAAAAfwAA4AcAAID/HwAAAAAA8B8AAPwxAADg/wMAAAAAAPg/AAD+MQAAwP8DAAAAAADg/wAA+I8AAAD4DwAAAAAAgP8PAID/GQAAAJ8AAAAAAADw/wMA4H8EAAAABwAAAAAAAPz/AQDwPwAAAAAAAAAAAAAA/v8DAOA/AAAAsKAAAAAAAAD8/w8AwP8AAAAA0BcAAAAAAPD/DwCA/wMAAIzKAwAAAAAAwP8DAAD/HwAAmIMAAAAAAAAA/g8AAPj/AABgDAAAAAAAAAD4HwAA+P8HAEAhAAAAAAAAAOAPAMD//x8AAgEEAAAAAAAAiA8AwP//fwACCAAAAAAAAAAIAADg//8PAAENBAAAAAAAAAcAAPD//x3AwAcAAAAAAAB8AAAA/v+fBxw8CAAAAAAAcEIAAPD/f37w8QAAAAAAAOBgAADg///+8PcPAAAAAADwIAAA8P//B/7/BwAAAABADwIAAP7/v///PwAAAACA/wcAAPz/////PwAAAADg/wEAAH/A////IwAAAID/PwAA4AH+//+nAwAAgP8/AAAM+Of//wQAAAD4/wMA4HC///8fAQAA8P8HAPA67P//TwAAAP//AAD+uf//PwAAAP9fAcD/////DwAA/P8DgP////8DAID/+wCY////PwEE/3MAyP7//0OA+I8DAPr//1fg/yMEsP///4f/R0bQ////+X87wL//f34jDgz8v8CbB8BfABAHyAEAPwAB4AMA';
+const globe=$('#globe'),ball=$('#ball'),G=globe.getContext('2d'),RAD=Math.PI/180;
+const unit=(lat,lng)=>[Math.cos(lat*RAD)*Math.sin(lng*RAD),Math.sin(lat*RAD),Math.cos(lat*RAD)*Math.cos(lng*RAD)];
+const PAPERS=['#ffd23f','#7ce0ff','#ff9ccd','#b9f25a'];
+// Each paper color gets ten steps from shade to light
+const TONES=PAPERS.map(h=>[...Array(10)].map((_,i)=>{const n=parseInt(h.slice(1),16),f=.38+.62*i/9;return`rgb(${[n>>16,n>>8&255,n&255].map((c,j)=>Math.round(c*f+[20,30,120][j]*(1-f))).join()})`}));
+const cells=[];
+{const bits=atob(LAND);let n=0;for(let lat=-58;lat<=82;lat+=2.6){const count=Math.round(360*Math.cos(lat*RAD)/2.6);for(let i=0;i<count;i++,n++)if(bits.charCodeAt(n>>3)>>(n&7)&1){const lng=-180+360*(i+.5)/count,p=unit(lat,lng),a=lng*RAD,b=lat*RAD;cells.push({p,e:[Math.cos(a),0,-Math.sin(a)],n:[-Math.sin(b)*Math.sin(a),Math.cos(b),-Math.sin(b)*Math.cos(a)],c:Math.abs(Math.round(Math.sin(lng*.05+lat*.03)*2+Math.cos(lat*.07-lng*.02)*2+(n*7919%5===0)))%4,w:.7+(n*31%7)*.04})}}}
+let turn=1.3,tilt=.42,drift=0,held=null,aim=null,tick=0,seen=true,flags=[],hot3=null,wave=null,last3=0;
+const roll=([x,y,z])=>{const c=Math.cos(turn),s=Math.sin(turn),x1=x*c+z*s,z1=z*c-x*s,ct=Math.cos(tilt),st=Math.sin(tilt);return[x1,y*ct-z1*st,y*st+z1*ct]};
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const face=(lat,lng)=>{turn=-lng*RAD;tilt=Math.max(-.9,Math.min(.9,lat*RAD*.75))};
+// Places in the same city share one flag
+function groupFlags(){
+  const m=new Map();for(const i of saves.rows.filter(hasLoc)){const k=Math.round(i.lat/1.5)+','+Math.round(i.lng/1.5);if(!m.has(k))m.set(k,{p:unit(+i.lat,+i.lng),lat:+i.lat,lng:+i.lng,ids:[],color:colorFor(i.folder),city:i.city||i.name});m.get(k).ids.push(i.id)}
+  return[...m.values()].slice(0,40);
+}
+const TRIP=[[40.7,-74],[48.9,2.3],[30,31.2],[35.7,139.7],[-33.9,151.2],[-22.9,-43.2]].map(x=>unit(...x));
+function paintGlobe(now){
+  const W=globe.width,R=W*.4,C=W/2,dt=Math.min(.05,(now-last3)/1000||0);last3=now;
+  if(!held){
+    if(aim){const d=Math.atan2(Math.sin(aim[0]-turn),Math.cos(aim[0]-turn));turn+=d*Math.min(1,dt*7);tilt+=(aim[1]-tilt)*Math.min(1,dt*7)}
+    else if(!CALM){turn+=(drift+.09)*dt;drift*=.96}
+  }
+  G.clearRect(0,0,W,W);
+  const halo=G.createRadialGradient(C,C,R*.96,C,C,R*1.24);halo.addColorStop(0,'#8fb4ff80');halo.addColorStop(1,'#8fb4ff00');G.fillStyle=halo;G.fillRect(0,0,W,W);
+  const sea=G.createRadialGradient(C-R*.4,C-R*.5,R*.1,C,C,R*1.02);sea.addColorStop(0,'#4d7bff');sea.addColorStop(.55,'#1d33c9');sea.addColorStop(1,'#0a1158');G.fillStyle=sea;G.beginPath();G.arc(C,C,R,0,7);G.fill();
+  const waveAge=wave?(now-wave.at)/1000:9;if(waveAge>1.8)wave=null;
+  const half=.0205;
+  for(const c of cells){
+    const v=roll(c.p);if(v[2]<-.02)continue;
+    let up=.012;
+    if(hot3&&!held){const d=dot3(v,hot3);if(d>.88)up+=.17*Math.exp((d-1)*55)}
+    if(wave){const g=Math.acos(Math.min(1,dot3(c.p,wave.p)))-waveAge*1.9;up+=.13*Math.exp(-g*g*60)*(1-waveAge/1.8)}
+    const e=roll(c.e),n=roll(c.n),k=R*(1+up),h=half*c.w/.8*R*(1+up*3),x=C+v[0]*k,y=C-v[1]*k,ex=e[0]*h,ey=-e[1]*h,nx=n[0]*h,ny=-n[1]*h;
+    G.fillStyle=TONES[c.c][Math.max(0,Math.min(9,Math.round((v[0]*-.35+v[1]*.45+v[2]*.75)*9+up*14)))];
+    G.beginPath();G.moveTo(x-ex-nx,y-ey-ny);G.lineTo(x+ex-nx,y+ey-ny);G.lineTo(x+ex+nx,y+ey+ny);G.lineTo(x-ex+nx,y-ey+ny);G.fill();
+  }
+  // A paper plane visits your places, or famous cities while you have none
+  const stops=flags.length>1?flags.map(f=>f.p):TRIP,t=now/5200,leg=Math.floor(t)%stops.length,A=stops[leg],B=stops[(leg+1)%stops.length],om=Math.acos(Math.max(-1,Math.min(1,dot3(A,B))))||.001;
+  const at=u=>{const a=Math.sin((1-u)*om)/Math.sin(om),b=Math.sin(u*om)/Math.sin(om),v=roll([0,1,2].map(i=>A[i]*a+B[i]*b)),k=R*(1.03+.05*om*Math.sin(u*Math.PI)*2);return{x:C+v[0]*k,y:C-v[1]*k,show:v[2]>-.05||Math.hypot(v[0]*k,v[1]*k)>R}};
+  if(om>.02&&!CALM){
+    const u=t%1;G.fillStyle='#fff';
+    for(let i=1;i<26;i++){const q=at(u*i/26);if(q.show){G.beginPath();G.arc(q.x,q.y,W*.0022,0,7);G.fill()}}
+    const q=at(u),o=at(Math.min(1,u+.02));if(q.show){G.save();G.translate(q.x,q.y);G.rotate(Math.atan2(o.y-q.y,o.x-q.x));G.scale(W/620,W/620);G.beginPath();G.moveTo(17,0);G.lineTo(-11,-11);G.lineTo(-5,0);G.lineTo(-11,11);G.closePath();G.fill();G.fillStyle='#b9c6ff';G.beginPath();G.moveTo(17,0);G.lineTo(-5,0);G.lineTo(-11,11);G.fill();G.restore()}
+  }
+  const f=W/620;G.textAlign='center';G.textBaseline='middle';
+  if(me){const v=roll(unit(me.lat,me.lng));if(v[2]>0){const x=C+v[0]*R*1.02,y=C-v[1]*R*1.02,k=(now/1400)%1;G.strokeStyle=`rgba(255,255,255,${1-k})`;G.lineWidth=3*f;G.beginPath();G.arc(x,y,(8+k*26)*f,0,7);G.stroke();G.fillStyle='#fff';G.beginPath();G.arc(x,y,9*f,0,7);G.fill();G.fillStyle='#1a73e8';G.beginPath();G.arc(x,y,6*f,0,7);G.fill()}}
+  for(const g of flags){
+    const v=roll(g.p);g.at=null;if(v[2]<.05)continue;
+    const big=g===hotFlag?1.25:1,x0=C+v[0]*R,y0=C-v[1]*R,x=C+v[0]*R*1.13,y=C-v[1]*R*1.13-16*f,s=17*f*big;g.at=[x,y,v[2]];
+    G.strokeStyle='#14123a';G.lineWidth=3.5*f;G.beginPath();G.moveTo(x0,y0);G.lineTo(x,y);G.stroke();
+    G.fillStyle=g.color;G.beginPath();G.moveTo(x-s,y-s);G.lineTo(x+s,y-s);G.lineTo(x+s,y+s*.45);G.lineTo(x+s*.45,y+s);G.lineTo(x-s,y+s);G.closePath();G.fill();G.stroke();
+    G.fillStyle='#14123a';G.font=`700 ${17*f*big}px Figtree,sans-serif`;G.fillText(g.ids.length,x,y+1*f);
+    if(g===hotFlag||flags.length<5){G.font=`700 ${15*f}px Figtree,sans-serif`;const tw=G.measureText(g.city).width+18*f;G.fillStyle='#14123a';G.beginPath();G.roundRect(x-tw/2,y-s-29*f,tw,24*f,12*f);G.fill();G.fillStyle='#fff';G.fillText(g.city,x,y-s-16.5*f)}
+  }
+}
+let hotFlag=null;
+function loopGlobe(now){tick=0;if(view!=='saved'||document.hidden||!seen||document.querySelector('dialog[open]'))return;paintGlobe(now);if(!CALM||held)tick=requestAnimationFrame(loopGlobe)}
+const wakeGlobe=()=>{if(!tick)tick=requestAnimationFrame(loopGlobe)};
+const globeSize=new ResizeObserver(()=>{const w=Math.round(globe.clientWidth*Math.min(2,devicePixelRatio||1));if(w&&w!==globe.width){globe.width=globe.height=w}wakeGlobe()});globeSize.observe(globe);
+const globeSeen=new IntersectionObserver(e=>{seen=e.at(-1).isIntersecting;wakeGlobe()});globeSeen.observe(globe);
+document.addEventListener('visibilitychange',wakeGlobe);
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',wakeGlobe);
+const spot=e=>{const b=globe.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*globe.width,y=(e.clientY-b.top)/b.height*globe.width,R=globe.width*.4,X=(x-globe.width/2)/R,Y=(globe.width/2-y)/R,q=1-X*X-Y*Y;
+  return{v:q>0?[X,Y,Math.sqrt(q)]:null,flag:flags.filter(g=>g.at&&Math.hypot(g.at[0]-x,g.at[1]-y)<globe.width*.045).sort((a,b)=>b.at[2]-a.at[2])[0]||null}};
+// Turn a point on the screen back into a point on the Earth
+const unroll=([x,y,z])=>{const ct=Math.cos(tilt),st=Math.sin(tilt),y1=y*ct+z*st,z1=z*ct-y*st,c=Math.cos(turn),s=Math.sin(turn);return[x*c-z1*s,y1,z1*c+x*s]};
+ball.addEventListener('pointerdown',e=>{if(e.button)return;const p=spot(e);if(!p.v&&!p.flag)return;held={x:e.clientX,y:e.clientY,far:0,...p};drift=0;aim=null;ball.classList.add('held');ball.setPointerCapture(e.pointerId);wakeGlobe()});
+ball.addEventListener('pointermove',e=>{
+  if(held){const dx=e.clientX-held.x,dy=e.clientY-held.y,k=2.4/globe.clientWidth;held.far+=Math.abs(dx)+Math.abs(dy);turn+=dx*k;tilt=Math.max(-1.1,Math.min(1.1,tilt+dy*k));drift=dx*k*30;held.x=e.clientX;held.y=e.clientY;return}
+  const p=spot(e);hot3=p.v;hotFlag=p.flag;ball.classList.toggle('point',!!p.flag);if(CALM)wakeGlobe();
+});
+ball.addEventListener('pointerleave',()=>{hot3=hotFlag=null});
+ball.addEventListener('pointercancel',()=>{held=null;ball.classList.remove('held')});
+ball.addEventListener('pointerup',()=>{
+  const h=held;held=null;ball.classList.remove('held');if(!h||h.far>8)return;
+  if(h.flag)return h.flag.ids.length===1?openDetail(h.flag.ids[0]):openFlag(h.flag);
+  if(h.v)wave={p:unroll(h.v),at:performance.now()};
+});
+function openFlag(g){face3(g.lat,g.lng);dive(()=>{mapCity=item(g.ids[0])?.city||'All';mapFolder='All';near={};fitted='';renderNear();go('map')})}
+const face3=(lat,lng)=>aim=[-lng*RAD,Math.max(-.9,Math.min(.9,lat*RAD*.75))];
+// Zoom into the globe, then the map takes over
+let diving=false;
+function dive(then){
+  if(CALM||diving||!globe.animate)return then();
+  diving=true;if(me&&!aim)face3(me.lat,me.lng);
+  const base=getComputedStyle(globe).transform;$('#hero').style.overflow='visible';
+  const z=globe.animate([{transform:base,opacity:1},{transform:base+' scale(1.12)',opacity:1,offset:.45},{transform:base+' scale(3.6)',opacity:0}],{duration:850,easing:'cubic-bezier(.6,0,.8,.4)'});
+  const end=()=>{if(!diving)return;diving=false;aim=null;$('#hero').style.overflow='';then()};
+  z.finished.then(end,end);
+}
+let faced=false;
+function drawHero(){
+  const home=view==='saved',slot=home?$('#heroSlot'):$('.top');
+  if(home&&$('#srch').parentNode!==slot)slot.append($('#srch'));else if(!home&&$('#srch').parentNode!==$('header'))slot.after($('#srch'));
+  flags=groupFlags();
+  if(!faced&&(me||flags.length)){faced=true;const at=me||flags[0];face(at.lat,at.lng+18)}
+  wakeGlobe();
+}
+
 /* ---------- events ---------- */
 const ACT={
   v:d=>go(d.v),
@@ -1544,11 +1772,12 @@ const ACT={
   add:()=>openAdd(),
   edit:d=>{$('#detSheet').close();openAdd(item(d.edit))},
   del:d=>remove(d.del),
-  visit:d=>{const it=item(d.visit);stamped=it.id;saves.put({...it,visited:!it.visited});openDetail(it.id)},
+  visit:(d,t)=>{const it=item(d.visit);stamped=it.id;if(!it.visited){const b=t.getBoundingClientRect();burst(b.left+b.width/2,b.top)}saves.put({...it,visited:!it.visited});openDetail(it.id)},
   rate:d=>{const it=item(d.id),n=+d.rate;saves.put({...it,rating:it.rating===n?0:n});openDetail(it.id)},
   hush:d=>{hushed[d.hush]=item(d.hush)?.endsAt;try{localStorage.setItem('memonote-hushed',JSON.stringify(hushed))}catch{}renderAlerts()},
   share:(d,t)=>{t.disabled=true;share(d.share)},
   ...POLL,
+  hit:d=>hit(d.hit),cat:d=>findNear(d.cat),
   vote:d=>vote(d.vote),
   unshare:d=>unshare(d.unshare),
   copy:d=>{const{by,at,id,...rest}=shared.find(x=>x.id===d.copy);saves.put({...rest,folder:rest.folder||'Unsorted',id:newId(),from:id,createdAt:Date.now()});toast('Added to your saves')},
@@ -1586,19 +1815,13 @@ for(const d of document.querySelectorAll('dialog')){
   d.addEventListener('click',e=>{if(e.target===d&&down===d)d.close()});
   d.addEventListener('close',()=>{if(d.contains($('#toast')))document.body.append($('#toast'))});
 }
-$('#q').addEventListener('input',()=>{aiHits=null;view==='saved'?renderSaved():go('saved')});
-$('#srch').addEventListener('submit',e=>{e.preventDefault();go('saved')});
+$('#q').addEventListener('input',()=>{aiHits=null;if(view==='saved')renderSaved();drawHits()});
+$('#srch').addEventListener('submit',e=>{
+  e.preventDefault();const q=$('#q').value.trim();if(!q){$('#q').focus();return}
+  if(isLink(q))hit('keep');else if(LIVE)findNear(q);else{$('#hits').hidden=true;go('saved')}
+});
 $('#show').addEventListener('change',renderSaved);
 $('#sort').addEventListener('change',renderSaved);
-$('#quick').addEventListener('submit',e=>{
-  e.preventDefault();const text=$('#quickText').value.trim();if(!text){$('#quickText').focus();return}
-  $('#quickText').value='';
-  const blank=Object.fromEntries(FIELDS.map(f=>[f,'']));
-  if(sample){openAdd(null,{...blank,warn:'24',paste:text});extract();return}
-  const m=fromMapsLink(text),link=m?.link||(/https:\/\/\S+/.exec(text)||[])[0]||'';
-  const row={...blank,name:m?.name||'',folder:folder==='All'?'Unsorted':folder,endsAt:'',warn:24,link,notes:text,lat:m?.lat??null,lng:m?.lng??null};
-  delete row.ends;delete row.id;keep(row);
-});
 $('#planForm').addEventListener('submit',aiPlan);
 const nearLink=()=>$('#nearGo').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent($('#near').value.trim()||'places near me');
 nearLink();$('#near').addEventListener('input',nearLink);
@@ -1765,7 +1988,7 @@ function start(was){
   connect();
 }
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>({view,folder,planId,draft,editing:$('#addSheet').open?formVals():null,fields:Object.fromEntries(['q','situation','p-start','p-days','p-budget','near','quickText'].map(id=>[id,$('#'+id).value]))}));
+hot?.snapshot?.(()=>({view,folder,planId,draft,editing:$('#addSheet').open?formVals():null,fields:Object.fromEntries(['q','situation','p-start','p-days','p-budget','near'].map(id=>[id,$('#'+id).value]))}));
 hot?.ready?hot.ready(start):start(hot?.data);
 }
 </script>
